@@ -1,15 +1,14 @@
 import api from "../../services/api";
 
-// Returns { owed, paid, remaining, settled } in paise. "owed" is the sum of my
-// splits and "paid" is settlements I sent; it doesn't credit expenses I paid.
-export function getMyBalance(groupId, userId) {
+// Get current user's group balance
+export async function getMyBalance(groupId, userId) {
   return api.get(`/settlements/balance/${groupId}/${userId}`);
 }
 
-// Net position per member from the expense and settlement lists:
-// positive means the group owes them, negative means they owe the group.
+// Calculate net balance for every group member
 export function getMemberNetBalances(members, expenses, settlements) {
   const net = new Map(members.map((member) => [member.id, 0]));
+
   const adjust = (userId, amount) =>
     net.set(userId, (net.get(userId) ?? 0) + amount);
 
@@ -27,77 +26,88 @@ export function getMemberNetBalances(members, expenses, settlements) {
   }
 
   return [...net.entries()]
-    .map(([userId, amount]) => ({ userId, amount }))
+    .map(([userId, amount]) => ({
+      userId,
+      amount,
+    }))
     .sort((a, b) => b.amount - a.amount);
 }
 
-// What each person owes me (positive) or I owe them (negative), overall and
-// per group. Expenses must carry their group and members (see getAllExpenses).
+// Calculate what each person owes or is owed
 export function getPeopleBalances(expenses, settlements, myId) {
-  console.log("BALANCE FUNCTION INPUT:", {
-  myId,
-  expenses: expenses.map((expense) => ({
-    paidBy: expense.paidBy,
-    members: expense.members.map((member) => ({
-      id: member.id,
-      name: member.name,
-    })),
-    splits: expense.splits.map((split) => ({
-      userId: split.userId,
-      amount: split.amount,
-    })),
-  })),
-});
   const people = new Map();
 
   function person(member) {
     if (!people.has(member.id)) {
-      people.set(member.id, { ...member, net: 0, groups: new Map() });
+      people.set(member.id, {
+        ...member,
+        net: 0,
+        groups: new Map(),
+      });
     }
+
     return people.get(member.id);
   }
 
   function adjust(userId, group, amount) {
     const entry = people.get(userId);
+
     if (!entry) return;
 
     entry.net += amount;
-    const current = entry.groups.get(group.id) ?? { group, amount: 0 };
-    entry.groups.set(group.id, { group, amount: current.amount + amount });
+
+    const current = entry.groups.get(group.id) ?? {
+      group,
+      amount: 0,
+    };
+
+    entry.groups.set(group.id, {
+      group,
+      amount: current.amount + amount,
+    });
   }
 
   const groupsById = new Map();
+
   for (const expense of expenses) {
     groupsById.set(expense.group.id, expense.group);
+
     for (const member of expense.members) {
-      if (member.id !== myId)
+      if (member.id !== myId) {
         person(member).groups.set(expense.group.id, {
           group: expense.group,
           amount: 0,
         });
+      }
     }
   }
 
   for (const expense of expenses) {
     for (const split of expense.splits) {
-      if (expense.paidBy.id === myId && split.userId !== myId)
+      if (expense.paidBy.id === myId && split.userId !== myId) {
         adjust(split.userId, expense.group, split.amount);
-      if (split.userId === myId && expense.paidBy !== myId)
+      }
+
+      if (split.userId === myId && expense.paidBy.id !== myId) {
         adjust(expense.paidBy.id, expense.group, -split.amount);
+      }
     }
   }
 
   for (const settlement of settlements) {
     const group = groupsById.get(settlement.groupId);
+
     if (!group) continue;
-    if (settlement.fromUserId === myId)
+
+    if (settlement.fromUserId === myId) {
       adjust(settlement.toUserId, group, settlement.amount);
-    if (settlement.toUserId === myId)
+    }
+
+    if (settlement.toUserId === myId) {
       adjust(settlement.fromUserId, group, -settlement.amount);
+    }
   }
 
-
-  console.log("Final people balances:", [...people.values()]);
   return [...people.values()]
     .map((entry) => ({
       ...entry,

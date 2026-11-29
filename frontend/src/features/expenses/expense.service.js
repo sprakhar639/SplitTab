@@ -1,44 +1,50 @@
 import api from "../../services/api";
 import { getMembers, getMyGroups } from "../groups/group.service";
 
-// Amount and split amounts are rupee strings;
-// the backend converts them to paise.
+// Create expense
 export async function createExpense(groupId, payload) {
-  const { expense, splits } = await api.post(
-    `/expense/${groupId}/expenses`,
-    payload,
-  );
+  const response = await api.post(`/expense/${groupId}/expenses`, payload);
 
-  return { ...expense, splits };
+  const { expense, splits } = response.data;
+
+  return {
+    ...expense,
+    splits,
+  };
 }
 
+// Get group expenses
 export async function getExpenses(groupId) {
-  const expenseList = await api.get(`/expense/${groupId}/expenses`);
+  const response = await api.get(`/expense/${groupId}/expenses`);
 
-  return expenseList.expenses;
+  return response.data;
 }
 
-// Individual expense fetching is not implemented yet.
+// Get expense by ID
 export async function getExpenseById(groupId, expenseId) {
-  const expense = await api.get(
+  const response = await api.get(
     `/expense/group/${groupId}/expense/${expenseId}`,
   );
-  return expense.expense;
+
+  return response.data;
 }
 
-// Takes the same payload as createExpense; the payer doesn't change.
+// Update expense
 export async function updateExpense(groupId, expenseId, payload) {
-  const { expense } = await api.patch(
+  const response = await api.patch(
     `/expense/group/${groupId}/expense/${expenseId}`,
     payload,
   );
-  return expense;
+
+  return response.data;
 }
 
+// Delete expense
 export async function deleteExpense(groupId, expenseId) {
   await api.delete(`/expense/group/${groupId}/expense/${expenseId}`);
 }
 
+// Get expenses across all groups
 export async function getAllExpenses() {
   const groups = await getMyGroups();
 

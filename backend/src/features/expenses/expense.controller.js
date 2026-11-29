@@ -479,7 +479,6 @@ async function deleteExpenseById(groupId, expenseId, userId) {
 
 export {
   equalSplit,
-  createExpenseWithSplits,
   getGroupExpenses,
   getExpenseById,
   updateExpenseById,

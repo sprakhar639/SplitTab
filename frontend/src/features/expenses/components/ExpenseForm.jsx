@@ -8,6 +8,10 @@ import SplitSelector from "./SplitSelector";
 
 const toRupees = (paise) => (paise / 100).toFixed(2);
 
+function isValidMoneyInput(value) {
+  return /^\d*(?:\.\d{0,2})?$/.test(value);
+}
+
 // Form values for an existing expense.
 function initialValues(expense, members) {
   if (!expense) {
@@ -141,11 +145,17 @@ export default function ExpenseForm({
       <Input
         id="expense-amount"
         label="Amount (₹)"
+        type="text"
         inputMode="decimal"
+        autoComplete="off"
         placeholder="2340.00"
         value={amount}
         onChange={(e) => {
-          setAmount(e.target.value);
+          const value = e.target.value;
+
+          if (!isValidMoneyInput(value)) return;
+
+          setAmount(value);
           setErrors((prev) => ({ ...prev, amount: "" }));
         }}
         error={errors.amount}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Button from "../../../shared/components/Button";
 import Input from "../../../shared/components/Input";
+import GlassSelect from "../../../shared/components/GlassSelect";
 import { toPaise } from "../../../shared/utils/formatCurrency";
 import { INTEGRATIONS } from "../../integrations/integration.service";
 import { REMINDER_TYPES, WEEKDAYS, describeSchedule } from "../reminder.service";
@@ -13,8 +14,6 @@ const FREQUENCIES = [
   { value: "MONTHLY", label: "Monthly" },
 ];
 
-const selectClass =
-  "rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-deep";
 
 function initialState(initial, presetType) {
   const type = initial?.type ?? presetType ?? "SETTLE_UP";
@@ -214,19 +213,24 @@ export default function ReminderForm({ initial, presetType, groups, connections,
         <label htmlFor="reminder-group" className="text-xs font-bold">
           Group
         </label>
-        <select
+        <GlassSelect
           id="reminder-group"
+          ariaLabel="Group"
           value={form.groupId}
-          onChange={(e) => update({ groupId: e.target.value })}
-          className={`${selectClass} ${errors.groupId ? "border-danger" : ""}`}
-        >
-          <option value="">{form.type === "RECURRING_EXPENSE" ? "Choose a group" : "All groups"}</option>
-          {groups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => update({ groupId: value })}
+          invalid={Boolean(errors.groupId)}
+          placeholder={form.type === "RECURRING_EXPENSE" ? "Choose a group" : "All groups"}
+          options={[
+            {
+              value: "",
+              label: form.type === "RECURRING_EXPENSE" ? "Choose a group" : "All groups",
+            },
+            ...groups.map((group) => ({
+              value: String(group.id),
+              label: group.name,
+            })),
+          ]}
+        />
         {errors.groupId && <span className="text-xs font-semibold text-danger">{errors.groupId}</span>}
       </div>
 
@@ -246,32 +250,26 @@ export default function ReminderForm({ initial, presetType, groups, connections,
 
         <div className="grid grid-cols-2 gap-2">
           {form.frequency === "WEEKLY" && (
-            <select
-              aria-label="Day of the week"
+            <GlassSelect
+              ariaLabel="Day of the week"
               value={form.dayOfWeek}
-              onChange={(e) => update({ dayOfWeek: Number(e.target.value) })}
-              className={selectClass}
-            >
-              {WEEKDAYS.map((day, index) => (
-                <option key={day} value={index}>
-                  {day}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => update({ dayOfWeek: Number(value) })}
+              options={WEEKDAYS.map((day, index) => ({
+                value: index,
+                label: day,
+              }))}
+            />
           )}
           {form.frequency === "MONTHLY" && (
-            <select
-              aria-label="Day of the month"
+            <GlassSelect
+              ariaLabel="Day of the month"
               value={form.dayOfMonth}
-              onChange={(e) => update({ dayOfMonth: Number(e.target.value) })}
-              className={selectClass}
-            >
-              {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                <option key={day} value={day}>
-                  Day {day}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => update({ dayOfMonth: Number(value) })}
+              options={Array.from({ length: 28 }, (_, i) => ({
+                value: i + 1,
+                label: `Day ${i + 1}`,
+              }))}
+            />
           )}
           <input
             type="time"

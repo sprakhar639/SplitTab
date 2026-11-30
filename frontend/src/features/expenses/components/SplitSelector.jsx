@@ -3,6 +3,10 @@ import formatCurrency, { toPaise } from "../../../shared/utils/formatCurrency";
 import { memberName } from "../../../shared/utils/members";
 import { equalSplit } from "../../../shared/utils/splits";
 
+function isValidMoneyInput(value) {
+  return /^\d*(?:\.\d{0,2})?$/.test(value);
+}
+
 const SPLIT_TYPES = [
   { value: "EQUAL", label: "Equally" },
   { value: "UNEQUAL", label: "Unequally" },
@@ -91,11 +95,19 @@ export default function SplitSelector({
               ) : (
                 <input
                   id={inputId}
+                  type="text"
                   inputMode="decimal"
+                  autoComplete="off"
                   placeholder="0.00"
                   disabled={!isSelected}
                   value={isSelected ? (customAmounts[member.id] ?? "") : ""}
-                  onChange={(e) => onCustomAmountChange(member.id, e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+
+                    if (isValidMoneyInput(value)) {
+                      onCustomAmountChange(member.id, value);
+                    }
+                  }}
                   className="rounded-md border border-line px-2 py-1 text-right text-sm font-bold tabular-nums outline-none focus:border-deep disabled:bg-canvas"
                 />
               )}

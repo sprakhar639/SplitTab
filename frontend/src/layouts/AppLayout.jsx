@@ -8,8 +8,8 @@ export default function AppLayout() {
 
   return (
     <div
-      className={`
-        min-h-screen bg-canvas text-ink
+      className={`app-shell
+        min-h-screen text-ink
         md:grid
         transition-[grid-template-columns] duration-300 ease-in-out
         ${

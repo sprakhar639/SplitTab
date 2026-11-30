@@ -6,6 +6,7 @@ import Avatar from "../../../shared/components/Avatar";
 import FeatureGate from "../../../shared/components/FeatureGate";
 import Button from "../../../shared/components/Button";
 import Input from "../../../shared/components/Input";
+import GlassSelect from "../../../shared/components/GlassSelect";
 import formatCurrency, { toPaise } from "../../../shared/utils/formatCurrency";
 import formatDate from "../../../shared/utils/formatDate";
 import { memberName } from "../../../shared/utils/members";
@@ -270,29 +271,28 @@ export default function Settlements() {
               Paid to
             </label>
 
-            <select
+            <GlassSelect
               id="settle-to"
+              ariaLabel="Paid to"
               value={toUserId}
-              onChange={(e) => {
-                setToUserId(e.target.value);
+              onChange={(value) => {
+                setToUserId(value);
                 setErrors((prev) => ({
                   ...prev,
                   toUserId: "",
                   form: "",
                 }));
               }}
-              className={`rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-deep ${
-                errors.toUserId ? "border-danger" : "border-line"
-              }`}
-            >
-              <option value="">Choose a member</option>
-
-              {others.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
+              invalid={Boolean(errors.toUserId)}
+              placeholder="Choose a member"
+              options={[
+                { value: "", label: "Choose a member" },
+                ...others.map((member) => ({
+                  value: String(member.id),
+                  label: member.name,
+                })),
+              ]}
+            />
 
             {errors.toUserId && (
               <span className="text-xs font-semibold text-danger">

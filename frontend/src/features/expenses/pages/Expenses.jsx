@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 import Loader from "../../../shared/components/Loader";
+import GlassSelect from "../../../shared/components/GlassSelect";
 import formatCurrency from "../../../shared/utils/formatCurrency";
 import formatDate from "../../../shared/utils/formatDate";
 import { memberName } from "../../../shared/utils/members";
@@ -44,7 +45,6 @@ const DEFAULTS = {
   groupBy: "date",
   sort: "newest",
 };
-
 const selectClass =
   "rounded-xl border border-white/80 bg-white/60 px-3 py-2.5 text-sm text-ink shadow-sm outline-none backdrop-blur-md transition-all duration-200 hover:bg-white/80 focus:border-deep/30 focus:bg-white focus:ring-2 focus:ring-mint/30";
 
@@ -262,55 +262,45 @@ export default function Expenses() {
             <label htmlFor="expense-group" className="text-xs font-bold">
               Group
             </label>
-            <select
+            <GlassSelect
               id="expense-group"
+              ariaLabel="Group"
               value={filters.group}
-              onChange={(e) => setFilter("group", e.target.value)}
-              className={selectClass}
-            >
-              <option value="">All groups</option>
-              {data.groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setFilter("group", value)}
+              options={[
+                { value: "", label: "All groups" },
+                ...data.groups.map((group) => ({
+                  value: String(group.id),
+                  label: group.name,
+                })),
+              ]}
+            />
           </div>
 
           <div className="flex flex-col gap-2">
             <label htmlFor="expense-involvement" className="text-xs font-bold">
               Your involvement
             </label>
-            <select
+            <GlassSelect
               id="expense-involvement"
+              ariaLabel="Your involvement"
               value={filters.involvement}
-              onChange={(e) => setFilter("involvement", e.target.value)}
-              className={selectClass}
-            >
-              {INVOLVEMENT.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setFilter("involvement", value)}
+              options={INVOLVEMENT}
+            />
           </div>
 
           <div className="flex flex-col gap-2">
             <label htmlFor="expense-range" className="text-xs font-bold">
               Date range
             </label>
-            <select
+            <GlassSelect
               id="expense-range"
+              ariaLabel="Date range"
               value={filters.range}
-              onChange={(e) => setFilter("range", e.target.value)}
-              className={selectClass}
-            >
-              {RANGES.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setFilter("range", value)}
+              options={RANGES}
+            />
           </div>
         </div>
 
@@ -359,34 +349,24 @@ export default function Expenses() {
           <label htmlFor="expense-group-by" className="text-xs font-semibold">
             Group by
           </label>
-          <select
+          <GlassSelect
             id="expense-group-by"
+            ariaLabel="Group by"
             value={filters.groupBy}
-            onChange={(e) => setFilter("groupBy", e.target.value)}
-            className={selectClass}
-          >
-            {GROUP_BY.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setFilter("groupBy", value)}
+            options={GROUP_BY}
+          />
 
           <label htmlFor="expense-sort" className="text-xs font-semibold">
             Sort
           </label>
-          <select
+          <GlassSelect
             id="expense-sort"
+            ariaLabel="Sort expenses"
             value={filters.sort}
-            onChange={(e) => setFilter("sort", e.target.value)}
-            className={selectClass}
-          >
-            {SORTS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setFilter("sort", value)}
+            options={SORTS}
+          />
         </div>
       </div>
 

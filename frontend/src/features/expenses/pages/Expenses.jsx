@@ -46,7 +46,7 @@ const DEFAULTS = {
 };
 
 const selectClass =
-  "rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-deep";
+  "rounded-xl border border-white/80 bg-white/60 px-3 py-2.5 text-sm text-ink shadow-sm outline-none backdrop-blur-md transition-all duration-200 hover:bg-white/80 focus:border-deep/30 focus:bg-white focus:ring-2 focus:ring-mint/30";
 
 function sameId(a, b) {
   return a != null && b != null && String(a) === String(b);
@@ -170,7 +170,7 @@ export default function Expenses() {
 
   if (error) {
     return (
-      <p className="cursor-default select-none rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
+      <p className="rounded-xl border border-red-200/70 bg-red-50/70 px-4 py-3 text-sm font-semibold text-danger shadow-sm backdrop-blur-md">
         {error}
       </p>
     );
@@ -234,17 +234,17 @@ export default function Expenses() {
   );
 
   return (
-    <div className="cursor-default select-none flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
+      {/* Page heading */}
       <div>
-        <h1 className="cursor-default select-none text-2xl font-extrabold tracking-tight">
-          Expenses
-        </h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Expenses</h1>
         <p className="text-sm text-mute">Every expense across your groups</p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+      {/* Filters */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_32px_rgba(15,45,35,0.05)] backdrop-blur-xl">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-1">
             <label htmlFor="expense-search" className="text-xs font-bold">
               Search
             </label>
@@ -258,7 +258,7 @@ export default function Expenses() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor="expense-group" className="text-xs font-bold">
               Group
             </label>
@@ -277,7 +277,7 @@ export default function Expenses() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor="expense-involvement" className="text-xs font-bold">
               Your involvement
             </label>
@@ -295,7 +295,7 @@ export default function Expenses() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <label htmlFor="expense-range" className="text-xs font-bold">
               Date range
             </label>
@@ -318,42 +318,44 @@ export default function Expenses() {
           <button
             type="button"
             onClick={clearFilters}
-            className="self-start text-xs font-bold text-deep hover:underline"
+            className="self-start text-xs font-bold text-deep transition hover:underline"
           >
             Clear filters
           </button>
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-white p-4">
+      {/* Summary cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
           <p className="text-xs font-bold text-mute">Total expenses</p>
-          <p className="mt-1 text-xl font-extrabold tabular-nums">
+          <p className="mt-2 text-2xl font-extrabold tabular-nums">
             {formatCurrency(totals.amount)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-white p-4">
+        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
           <p className="text-xs font-bold text-mute">You lent</p>
-          <p className="mt-1 text-xl font-extrabold tabular-nums text-success">
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-success">
             {formatCurrency(totals.lent)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-white p-4">
+        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
           <p className="text-xs font-bold text-mute">Your share</p>
-          <p className="mt-1 text-xl font-extrabold tabular-nums text-danger">
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-danger">
             {formatCurrency(totals.owe)}
           </p>
         </div>
       </div>
 
+      {/* Expense count and sorting */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-bold">
           {visible.length} {visible.length === 1 ? "expense" : "expenses"}
         </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="expense-group-by" className="text-xs font-semibold">
             Group by
           </label>
@@ -388,9 +390,11 @@ export default function Expenses() {
         </div>
       </div>
 
+      {/* Expense groups */}
       {visible.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-line p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-line bg-white/40 p-10 text-center backdrop-blur-md">
           <p className="text-sm font-semibold text-mute">No expenses found.</p>
+
           {hasFilters && (
             <button
               type="button"
@@ -402,27 +406,48 @@ export default function Expenses() {
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {[...sections.entries()].map(([title, expenses]) => (
-            <section key={title} className="flex flex-col gap-3">
-              {filters.groupBy !== "none" && (
-                <h2 className="text-sm font-extrabold text-ink">{title}</h2>
-              )}
+        <div className="flex flex-col gap-5">
+          {[...sections.entries()].map(([title, expenses]) => {
+            const sectionTotal = expenses.reduce(
+              (total, expense) => total + expense.amount,
+              0,
+            );
 
-              <div className="grid gap-3">
-                {expenses.map((expense) => (
-                  <ExpenseCard
-                    key={expense.id}
-                    expense={expense}
-                    members={expense.members}
-                    myId={myId}
-                    groupId={expense.group.id}
-                    groupName={expense.group.name}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
+            return (
+              <section
+                key={title}
+                className="overflow-hidden rounded-2xl border border-white/80 bg-white/60 shadow-[0_8px_32px_rgba(15,45,35,0.06)] backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_12px_40px_rgba(15,45,35,0.10)]"
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-white/80 bg-white/45 px-5 py-4 backdrop-blur-md">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-mute">
+                    {filters.groupBy !== "none" ? title : "All expenses"} ·{" "}
+                    {expenses.length}
+                  </h2>
+
+                  <span className="text-xs font-extrabold tabular-nums text-mute">
+                    {formatCurrency(sectionTotal)}
+                  </span>
+                </div>
+
+                <div className="divide-y divide-line/70">
+                  {expenses.map((expense) => (
+                    <div
+                      key={expense.id}
+                      className="transition-colors duration-200 hover:bg-white/65"
+                    >
+                      <ExpenseCard
+                        expense={expense}
+                        members={expense.members}
+                        myId={myId}
+                        groupId={expense.group.id}
+                        groupName={expense.group.name}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

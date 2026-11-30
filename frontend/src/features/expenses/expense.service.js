@@ -55,6 +55,14 @@ export async function getAllExpenses() {
         getExpenses(group.id),
       ]);
 
+      if (!Array.isArray(members)) {
+        throw new Error(`Members is not an array for group ${group.id}`);
+      }
+
+      if (!Array.isArray(expenses)) {
+        throw new Error(`Expenses is not an array for group ${group.id}`);
+      }
+
       return expenses.map((expense) => ({
         ...expense,
         group,

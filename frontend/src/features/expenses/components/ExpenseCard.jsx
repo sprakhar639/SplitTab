@@ -4,10 +4,17 @@ import formatCurrency from "../../../shared/utils/formatCurrency";
 import { memberName } from "../../../shared/utils/members";
 
 function myPosition(expense, myId) {
-  const myShare =
-    expense.splits.find((split) => split.userId === myId)?.amount ?? 0;
+  if (!Array.isArray(expense.splits)) {
+    throw new Error(
+      `Expense ${expense.id}: splits must be an array. Received: ${typeof expense.splits}`,
+    );
+  }
 
-  const paidByMe = expense.paidBy.id === myId;
+  const myShare =
+    expense.splits.find((split) => String(split.userId) === String(myId))
+      ?.amount ?? 0;
+
+  const paidByMe = String(expense.paidBy.id) === String(myId);
 
   const balance = (paidByMe ? expense.amount : 0) - myShare;
 
@@ -38,6 +45,18 @@ export default function ExpenseCard({
   groupId,
   groupName,
 }) {
+  if (!expense) {
+    throw new Error("ExpenseCard received an undefined expense.");
+  }
+
+  if (!Array.isArray(members)) {
+    throw new Error(`Expense ${expense.id}: members must be an array.`);
+  }
+
+  if (!expense.paidBy?.id) {
+    throw new Error(`Expense ${expense.id}: paidBy information is missing.`);
+  }
+
   const position = myPosition(expense, myId);
   const title = expense.description || "Expense";
 
@@ -53,12 +72,14 @@ export default function ExpenseCard({
       <div className="min-w-0">
         <p className="flex items-center gap-2 truncate font-bold">
           {title}
+
           {expense.isSample && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
               SAMPLE
             </span>
           )}
         </p>
+
         <p className="text-xs text-mute">
           {memberName(members, expense.paidBy.id, myId)} paid{" "}
           {expense.splits.length}{" "}
@@ -71,6 +92,7 @@ export default function ExpenseCard({
         <p className="font-extrabold tabular-nums">
           {formatCurrency(expense.amount)}
         </p>
+
         <p className={`text-xs ${position.tone}`}>{position.label}</p>
       </div>
     </Link>

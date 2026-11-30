@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Trash2 } from "lucide-react";
+
 import Avatar from "../../../shared/components/Avatar";
 import FeatureGate from "../../../shared/components/FeatureGate";
 import Button from "../../../shared/components/Button";
@@ -19,12 +20,16 @@ import {
   deleteSettlementsById,
 } from "../settlement.service";
 
-// Re-fetches whenever refreshKey changes (after a payment is recorded).
+function sameId(a, b) {
+  return a != null && b != null && String(a) === String(b);
+}
+
 function PaymentHistory({ groupId, members, myId, refreshKey }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,12 +40,13 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
 
       try {
         const settlements = await getSettlements(groupId);
+
         if (!cancelled) {
           setHistory(settlements);
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Unable to load payment history.");
+          setError(err?.message || "Unable to load payment history.");
         }
       } finally {
         if (!cancelled) {
@@ -56,27 +62,36 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
     };
   }, [groupId, refreshKey]);
 
-  const onDelete = async (groupId, settlementId) => {
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = setTimeout(() => {
+      setToast("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  async function onDelete(settlementId) {
+    if (deletingId !== null) return;
+
+    setDeletingId(settlementId);
+    setToast("");
+
     try {
-      console.log("Deleting:", settlementId);
+      await deleteSettlementsById(groupId, settlementId);
 
-      const response = await deleteSettlementsById(groupId, settlementId);
-
-      console.log("API response:", response);
       setHistory((prev) =>
-        prev.filter((settlement) => settlement.id !== settlementId),
+        prev.filter((settlement) => !sameId(settlement.id, settlementId)),
       );
 
-      setToast("Settlement deleted successfully");
-
-      setTimeout(() => setToast(""), 3000);
-    } catch (error) {
-      console.error("Delete error:", error.response?.data || error);
-      setToast("Failed to delete settlement");
-
-      setTimeout(() => setToast(""), 3000);
+      setToast("Settlement deleted successfully.");
+    } catch (err) {
+      setToast(err?.message || "Failed to delete settlement.");
+    } finally {
+      setDeletingId(null);
     }
-  };
+  }
 
   return (
     <div className="rounded-xl border border-line bg-white">
@@ -87,14 +102,28 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
       {loading ? (
         <p className="px-4 py-6 text-sm text-mute">Loading payments...</p>
       ) : error ? (
-        <p className="px-4 py-6 text-sm text-danger">{error}</p>
+        <div className="flex flex-col gap-3 px-4 py-6">
+          <p className="text-sm text-danger">{error}</p>
+
+          <button
+            type="button"
+            onClick={() => setHistory((prev) => [...prev])}
+            className="self-start text-xs font-bold text-deep hover:underline"
+          >
+            Refresh page to retry
+          </button>
+        </div>
       ) : history.length === 0 ? (
         <p className="px-4 py-6 text-sm text-mute">No payments recorded yet.</p>
       ) : (
         <ul className="divide-y divide-line">
           {history.map((settlement) => {
             const from = memberName(members, settlement.fromUserId, myId);
+
             const to = memberName(members, settlement.toUserId, myId);
+
+            const isPayer = sameId(settlement.fromUserId, myId);
+            const isDeleting = sameId(deletingId, settlement.id);
 
             return (
               <li
@@ -103,10 +132,11 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
               >
                 <Avatar name={to} id={settlement.toUserId} />
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
                     {from} paid {to === "You" ? "you" : to}
                   </p>
+
                   <p className="text-xs text-mute">
                     {formatDate(settlement.createdAt)}
                   </p>
@@ -116,16 +146,22 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
                   {formatCurrency(settlement.amount)}
                 </span>
 
-                <button
-                  type="button"
-                  hidden={settlement.fromUserId != myId}
-                  onClick={() => onDelete(settlement.groupId, settlement.id)}
-                  aria-label="Delete settlement"
-                  title="Delete settlement"
-                  className="rounded-md p-2 text-mute transition hover:bg-red-50 hover:text-danger"
-                >
-                  <Trash2 size={16} />
-                </button>
+                {isPayer && (
+                  <button
+                    type="button"
+                    disabled={deletingId !== null}
+                    onClick={() => onDelete(settlement.id)}
+                    aria-label="Delete settlement"
+                    title="Delete settlement"
+                    className="rounded-md p-2 text-mute transition hover:bg-red-50 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isDeleting ? (
+                      <span className="text-xs">...</span>
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -146,8 +182,10 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
 
 export default function Settlements() {
   const { groupId } = useParams();
+
   const { group, members, myId, isAdmin, loading, error, setGroup } =
     useGroup(groupId);
+
   const {
     balance,
     error: balanceError,
@@ -161,7 +199,9 @@ export default function Settlements() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
 
-  if (loading) return <Loader label="Loading group…" />;
+  if (loading) {
+    return <Loader label="Loading group…" />;
+  }
 
   if (error) {
     return (
@@ -171,35 +211,60 @@ export default function Settlements() {
     );
   }
 
-  const others = members.filter((member) => member.id !== myId);
+  const others = members.filter((member) => !sameId(member.id, myId));
+
   const remaining = balance && balance.remaining > 0 ? balance.remaining : 0;
 
   async function handleSubmit(e) {
     e.preventDefault();
 
+    if (saving) return;
+
     const newErrors = {};
     const amountInPaise = toPaise(amount);
 
-    if (!toUserId) newErrors.toUserId = "Choose who you paid";
-    if (!amountInPaise) newErrors.amount = "Enter an amount like 720 or 720.50";
+    if (!toUserId) {
+      newErrors.toUserId = "Choose who you paid.";
+    }
+
+    if (!amountInPaise || amountInPaise <= 0) {
+      newErrors.amount = "Enter an amount like 720 or 720.50.";
+    }
+
+    if (!others.some((member) => sameId(member.id, toUserId))) {
+      newErrors.toUserId = "Choose a valid group member.";
+    }
 
     setErrors(newErrors);
+
     if (Object.keys(newErrors).length > 0) return;
 
     setSaving(true);
     setNotice("");
+
     try {
-      await recordPayment(groupId, { toUserId: Number(toUserId), amount });
+      await recordPayment(groupId, {
+        toUserId: Number(toUserId),
+        amount,
+      });
+
       const name = memberName(members, Number(toUserId), myId);
+
       setNotice(
-        `Payment of ${formatCurrency(amountInPaise)} to ${name} recorded`,
+        `Payment of ${formatCurrency(amountInPaise)} to ${name} recorded.`,
       );
+
       setAmount("");
       setToUserId("");
+      setErrors({});
+
       setHistoryKey((key) => key + 1);
+
       await reloadBalance();
     } catch (err) {
-      setErrors({ form: err.message });
+      setErrors({
+        form: err?.message || "Unable to record payment.",
+      });
     } finally {
       setSaving(false);
     }
@@ -227,24 +292,31 @@ export default function Settlements() {
               <label htmlFor="settle-to" className="text-xs font-bold">
                 Paid to
               </label>
+
               <select
                 id="settle-to"
                 value={toUserId}
                 onChange={(e) => {
                   setToUserId(e.target.value);
-                  setErrors((prev) => ({ ...prev, toUserId: "" }));
+                  setErrors((prev) => ({
+                    ...prev,
+                    toUserId: "",
+                    form: "",
+                  }));
                 }}
                 className={`rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-deep ${
                   errors.toUserId ? "border-danger" : "border-line"
                 }`}
               >
                 <option value="">Choose a member</option>
+
                 {others.map((member) => (
                   <option key={member.id} value={member.id}>
                     {member.name}
                   </option>
                 ))}
               </select>
+
               {errors.toUserId && (
                 <span className="text-xs font-semibold text-danger">
                   {errors.toUserId}
@@ -260,7 +332,11 @@ export default function Settlements() {
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
-                setErrors((prev) => ({ ...prev, amount: "" }));
+                setErrors((prev) => ({
+                  ...prev,
+                  amount: "",
+                  form: "",
+                }));
               }}
               error={errors.amount}
             />
@@ -280,6 +356,7 @@ export default function Settlements() {
                 {errors.form}
               </p>
             )}
+
             {notice && (
               <p
                 role="status"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 import Loader from "../../../shared/components/Loader";
@@ -48,30 +48,46 @@ const DEFAULTS = {
 const selectClass =
   "rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-deep";
 
+function sameId(a, b) {
+  return a != null && b != null && String(a) === String(b);
+}
+
 function myShare(expense, myId) {
-  return expense.splits.find((split) => split.userId === myId)?.amount ?? 0;
+  return (
+    expense.splits.find((split) => sameId(split.userId, myId))?.amount ?? 0
+  );
 }
 
 function involvementOf(expense, myId) {
-  if (expense.paidBy.id === myId) return "paid";
+  if (sameId(expense.paidBy.id, myId)) return "paid";
   return myShare(expense, myId) > 0 ? "owe" : "none";
 }
 
 function rangeStart(range) {
   const now = new Date();
 
-  if (range === "month") return new Date(now.getFullYear(), now.getMonth(), 1);
-  if (range)
+  if (range === "month") {
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  if (range) {
     return new Date(now.getTime() - Number(range) * 24 * 60 * 60 * 1000);
+  }
+
   return null;
 }
 
 function sectionKey(expense, groupBy, myId) {
   if (groupBy === "group") return expense.group.name;
-  if (groupBy === "payer")
+
+  if (groupBy === "payer") {
     return memberName(expense.members, expense.paidBy.id, myId);
-  if (groupBy === "date")
+  }
+
+  if (groupBy === "date") {
     return formatDate(expense.createdAt, { weekday: "short" });
+  }
+
   return "All expenses";
 }
 
@@ -83,29 +99,54 @@ export default function Expenses() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
-  // Filters live in the URL so a filtered view survives reloads and can be shared.
   const filters = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, fallback]) => [
       key,
       searchParams.get(key) ?? fallback,
     ]),
   );
+
   const hasFilters = ["q", "group", "involvement", "range"].some(
     (key) => filters[key],
   );
 
   useEffect(() => {
-    getAllExpenses()
-      .then(setData)
-      .catch((err) => setError(err.message));
+    let cancelled = false;
+
+    async function loadExpenses() {
+      setError("");
+
+      try {
+        const result = await getAllExpenses();
+
+        if (!cancelled) {
+          setData(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || "Unable to load expenses.");
+        }
+      }
+    }
+
+    loadExpenses();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function setFilter(key, value) {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (value === DEFAULTS[key]) next.delete(key);
-        else next.set(key, value);
+
+        if (value === DEFAULTS[key]) {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+
         return next;
       },
       { replace: true },
@@ -116,9 +157,11 @@ export default function Expenses() {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        ["q", "group", "involvement", "range"].forEach((key) =>
-          next.delete(key),
-        );
+
+        ["q", "group", "involvement", "range"].forEach((key) => {
+          next.delete(key);
+        });
+
         return next;
       },
       { replace: true },
@@ -133,7 +176,9 @@ export default function Expenses() {
     );
   }
 
-  if (!data) return <Loader label="Loading expenses…" />;
+  if (!data) {
+    return <Loader label="Loading expenses…" />;
+  }
 
   const query = filters.q.trim().toLowerCase();
   const start = rangeStart(filters.range);
@@ -153,14 +198,20 @@ export default function Expenses() {
     )
     .filter((expense) => !start || new Date(expense.createdAt) >= start)
     .sort((a, b) => {
-      if (filters.sort === "amount") return b.amount - a.amount;
+      if (filters.sort === "amount") {
+        return b.amount - a.amount;
+      }
+
       const diff = new Date(b.createdAt) - new Date(a.createdAt);
+
       return filters.sort === "oldest" ? -diff : diff;
     });
 
   const sections = new Map();
+
   for (const expense of visible) {
     const key = sectionKey(expense, filters.groupBy, myId);
+
     sections.set(key, [...(sections.get(key) ?? []), expense]);
   }
 
@@ -171,7 +222,7 @@ export default function Expenses() {
 
       sum.amount += expense.amount;
 
-      if (paidById === myId) {
+      if (sameId(paidById, myId)) {
         sum.lent += expense.amount - share;
       } else {
         sum.owe += share;
@@ -185,7 +236,9 @@ export default function Expenses() {
   return (
     <div className="cursor-default select-none flex flex-col gap-6">
       <div>
-        <h1 className="cursor-default select-none text-2xl font-extrabold tracking-tight">Expenses</h1>
+        <h1 className="cursor-default select-none text-2xl font-extrabold tracking-tight">
+          Expenses
+        </h1>
         <p className="text-sm text-mute">Every expense across your groups</p>
       </div>
 
@@ -226,7 +279,7 @@ export default function Expenses() {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="expense-involvement" className="text-xs font-bold">
-              Show
+              Your involvement
             </label>
             <select
               id="expense-involvement"
@@ -234,9 +287,9 @@ export default function Expenses() {
               onChange={(e) => setFilter("involvement", e.target.value)}
               className={selectClass}
             >
-              {INVOLVEMENT.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {INVOLVEMENT.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
                 </option>
               ))}
             </select>
@@ -244,7 +297,7 @@ export default function Expenses() {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="expense-range" className="text-xs font-bold">
-              Date
+              Date range
             </label>
             <select
               id="expense-range"
@@ -252,157 +305,119 @@ export default function Expenses() {
               onChange={(e) => setFilter("range", e.target.value)}
               className={selectClass}
             >
-              {RANGES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {RANGES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-mute">Group by</span>
-            {GROUP_BY.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setFilter("groupBy", option.value)}
-                aria-pressed={filters.groupBy === option.value}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                  filters.groupBy === option.value
-                    ? "border-deep bg-deep text-white"
-                    : "border-line bg-white text-mute hover:text-ink"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="self-start text-xs font-bold text-deep hover:underline"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
 
-          <div className="flex items-center gap-3">
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="text-xs font-bold text-deep hover:underline"
-              >
-                Clear filters
-              </button>
-            )}
-            <label htmlFor="expense-sort" className="sr-only">
-              Sort
-            </label>
-            <select
-              id="expense-sort"
-              value={filters.sort}
-              onChange={(e) => setFilter("sort", e.target.value)}
-              className={`${selectClass} py-1.5 text-xs`}
-            >
-              {SORTS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-line bg-white p-4">
+          <p className="text-xs font-bold text-mute">Total expenses</p>
+          <p className="mt-1 text-xl font-extrabold tabular-nums">
+            {formatCurrency(totals.amount)}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-line bg-white p-4">
+          <p className="text-xs font-bold text-mute">You lent</p>
+          <p className="mt-1 text-xl font-extrabold tabular-nums text-success">
+            {formatCurrency(totals.lent)}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-line bg-white p-4">
+          <p className="text-xs font-bold text-mute">Your share</p>
+          <p className="mt-1 text-xl font-extrabold tabular-nums text-danger">
+            {formatCurrency(totals.owe)}
+          </p>
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-line bg-white p-4">
-          <dt className="text-xs font-bold tracking-wider text-mute uppercase">
-            Expenses
-          </dt>
-          <dd className="text-2xl font-extrabold tabular-nums">
-            {visible.length}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-line bg-white p-4">
-          <dt className="text-xs font-bold tracking-wider text-mute uppercase">
-            Total spent
-          </dt>
-          <dd className="text-2xl font-extrabold tabular-nums">
-            {formatCurrency(totals.amount)}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-line bg-white p-4">
-          <dt className="text-xs font-bold tracking-wider text-mute uppercase">
-            You lent
-          </dt>
-          <dd className="text-2xl font-extrabold tabular-nums text-success">
-            {formatCurrency(totals.lent)}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-line bg-white p-4">
-          <dt className="text-xs font-bold tracking-wider text-mute uppercase">
-            You owe
-          </dt>
-          <dd className="text-2xl font-extrabold tabular-nums text-danger">
-            {formatCurrency(totals.owe)}
-          </dd>
-        </div>
-      </dl>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-bold">
+          {visible.length} {visible.length === 1 ? "expense" : "expenses"}
+        </p>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-white">
-        {data.expenses.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-mute">
-            No expenses yet. Open a{" "}
-            <Link
-              to="/groups"
-              className="font-semibold text-deep hover:underline"
-            >
-              group
-            </Link>{" "}
-            to add one.
-          </p>
-        ) : visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-mute">
-            No expenses match these filters.{" "}
+        <div className="flex items-center gap-2">
+          <label htmlFor="expense-group-by" className="text-xs font-semibold">
+            Group by
+          </label>
+          <select
+            id="expense-group-by"
+            value={filters.groupBy}
+            onChange={(e) => setFilter("groupBy", e.target.value)}
+            className={selectClass}
+          >
+            {GROUP_BY.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="expense-sort" className="text-xs font-semibold">
+            Sort
+          </label>
+          <select
+            id="expense-sort"
+            value={filters.sort}
+            onChange={(e) => setFilter("sort", e.target.value)}
+            className={selectClass}
+          >
+            {SORTS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="rounded-xl border-2 border-dashed border-line p-8 text-center">
+          <p className="text-sm font-semibold text-mute">No expenses found.</p>
+          {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="font-semibold text-deep hover:underline"
+              className="mt-2 text-xs font-bold text-deep hover:underline"
             >
               Clear filters
             </button>
-          </p>
-        ) : (
-          [...sections.entries()].map(([label, items]) => (
-            <section key={label}>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {[...sections.entries()].map(([title, expenses]) => (
+            <section key={title} className="flex flex-col gap-3">
               {filters.groupBy !== "none" && (
-                <h2 className="flex justify-between border-y border-line bg-canvas/60 px-4 py-1.5 text-[10.5px] font-extrabold tracking-widest text-mute uppercase first:border-t-0">
-                  <span>
-                    {label} · {items.length}
-                  </span>
-                  <span className="tabular-nums">
-                    {formatCurrency(
-                      items.reduce((sum, expense) => sum + expense.amount, 0),
-                    )}
-                  </span>
-                </h2>
+                <h2 className="text-sm font-extrabold text-ink">{title}</h2>
               )}
-              <div className="divide-y divide-line">
-                {items.map((expense) => (
-                  <ExpenseCard
-                    key={`${expense.group.id}-${expense.id}`}
-                    expense={expense}
-                    members={expense.members}
-                    myId={myId}
-                    groupId={expense.group.id}
-                    groupName={
-                      filters.groupBy === "group"
-                        ? undefined
-                        : expense.group.name
-                    }
-                  />
+
+              <div className="grid gap-3">
+                {expenses.map((expense) => (
+                  <ExpenseCard key={expense.id} expense={expense} myId={myId} />
                 ))}
               </div>
             </section>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

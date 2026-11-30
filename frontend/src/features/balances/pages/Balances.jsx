@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 
 import Avatar from "../../../shared/components/Avatar";
 import FeatureGate from "../../../shared/components/FeatureGate";
@@ -7,8 +7,6 @@ import Loader from "../../../shared/components/Loader";
 import formatCurrency from "../../../shared/utils/formatCurrency";
 import { memberName } from "../../../shared/utils/members";
 import { getExpenses } from "../../expenses/expense.service";
-import GroupHeader from "../../groups/components/GroupHeader";
-import useGroup from "../../groups/hooks/useGroup";
 import { getSettlements } from "../../settlements/settlement.service";
 import { getMemberNetBalances } from "../balance.service";
 import BalanceCard from "../components/BalanceCard";
@@ -151,51 +149,24 @@ function GroupBalancesList({ groupId, members, myId }) {
 
 export default function Balances() {
   const { groupId } = useParams();
-
-  const { group, members, myId, isAdmin, loading, error, setGroup } =
-    useGroup(groupId);
+  const { members, myId } = useOutletContext();
 
   const { balance, error: balanceError } = useMyBalance(groupId, myId);
 
-  if (loading) {
-    return <Loader label="Loading group…" />;
-  }
-
-  if (error) {
-    return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
-        {error}
-      </p>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
-      <GroupHeader
-        group={group}
-        members={members}
-        isAdmin={isAdmin}
-        onRenamed={(name) => setGroup({ name })}
-      />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="flex flex-col gap-3">
-          <FeatureGate feature="groupBalances">
-            <GroupBalancesList
-              groupId={groupId}
-              members={members}
-              myId={myId}
-            />
-          </FeatureGate>
-        </div>
-
-        <BalanceCard
-          balance={balance}
-          error={balanceError}
-          myId={myId}
-          groupId={groupId}
-        />
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_280px]">
+      <div className="flex flex-col gap-3">
+        <FeatureGate feature="groupBalances">
+          <GroupBalancesList groupId={groupId} members={members} myId={myId} />
+        </FeatureGate>
       </div>
+
+      <BalanceCard
+        balance={balance}
+        error={balanceError}
+        myId={myId}
+        groupId={groupId}
+      />
     </div>
   );
 }

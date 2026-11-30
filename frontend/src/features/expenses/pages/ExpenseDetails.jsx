@@ -1,45 +1,79 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 
 import Avatar from "../../../shared/components/Avatar";
 import Loader from "../../../shared/components/Loader";
 import formatCurrency from "../../../shared/utils/formatCurrency";
 import formatDate from "../../../shared/utils/formatDate";
 import { memberName } from "../../../shared/utils/members";
-import useGroup from "../../groups/hooks/useGroup";
 import ExpenseActions from "../components/ExpenseActions";
 import { getExpenseById } from "../expense.service";
 
 export default function ExpenseDetails() {
   const { groupId, expenseId } = useParams();
   const navigate = useNavigate();
-  const { group, members, myId, isAdmin, loading, error } = useGroup(groupId);
+
+  const { group, members, myId, isAdmin } = useOutletContext();
+
   const [expense, setExpense] = useState(null);
   const [expenseError, setExpenseError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const load = useCallback(
-    () =>
-      getExpenseById(groupId, expenseId)
-        .then(setExpense)
-        .catch((err) => setExpenseError(err.message)),
-    [groupId, expenseId],
-  );
+  const load = useCallback(async () => {
+    setExpenseError("");
+
+    try {
+      const result = await getExpenseById(groupId, expenseId);
+      setExpense(result);
+    } catch (err) {
+      setExpenseError(err?.message || "Unable to load expense.");
+    }
+  }, [groupId, expenseId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
-  if (error || expenseError) {
+    let cancelled = false;
+
+    async function loadExpense() {
+      setExpenseError("");
+
+      try {
+        const result = await getExpenseById(groupId, expenseId);
+
+        if (!cancelled) {
+          setExpense(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setExpenseError(err?.message || "Unable to load expense.");
+        }
+      }
+    }
+
+    loadExpense();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, expenseId]);
+
+  if (expenseError) {
     return (
       <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
-        {error || expenseError}
+        {expenseError}
       </p>
     );
   }
 
-  if (loading || !expense) return <Loader label="Loading expense…" />;
+  if (!expense) {
+    return <Loader label="Loading expense…" />;
+  }
 
-  // Same rule the backend will enforce: the payer or a group admin.
+  // The payer or a group admin can manage the expense.
   const canManage = expense.paidBy.id === myId || isAdmin;
 
   return (
@@ -56,7 +90,10 @@ export default function ExpenseDetails() {
       </p>
 
       {notice && (
-        <p role="status" className="max-w-xl rounded-lg bg-mint/30 px-3 py-2 text-sm font-semibold text-success">
+        <p
+          role="status"
+          className="max-w-xl rounded-lg bg-mint/30 px-3 py-2 text-sm font-semibold text-success"
+        >
           ✓ {notice}
         </p>
       )}
@@ -68,6 +105,7 @@ export default function ExpenseDetails() {
               <h1 className="text-xl font-extrabold tracking-tight">
                 {expense.description || "Expense"}
               </h1>
+
               {expense.isSample && (
                 <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
                   SAMPLE
@@ -87,15 +125,19 @@ export default function ExpenseDetails() {
                 }}
                 onDeleted={() =>
                   navigate(`/groups/${groupId}`, {
-                    state: { message: `Expense “${expense.description || "Expense"}” deleted` },
+                    state: {
+                      message: `Expense “${expense.description || "Expense"}” deleted`,
+                    },
                   })
                 }
               />
             )}
           </div>
+
           <p className="text-3xl font-extrabold tabular-nums">
             {formatCurrency(expense.amount)}
           </p>
+
           <p className="text-sm text-mute">
             Paid by {memberName(members, expense.paidBy.id, myId)} on{" "}
             {formatDate(expense.createdAt)}
@@ -105,13 +147,16 @@ export default function ExpenseDetails() {
         <ul className="divide-y divide-line">
           {expense.splits.map((split) => {
             const name = memberName(members, split.userId, myId);
+
             return (
               <li
                 key={split.userId}
                 className="flex items-center gap-3 px-6 py-3"
               >
                 <Avatar name={name} id={split.userId} />
+
                 <span className="flex-1 text-sm font-semibold">{name}</span>
+
                 <span className="text-sm font-bold tabular-nums">
                   {formatCurrency(split.amount)}
                 </span>

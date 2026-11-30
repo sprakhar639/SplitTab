@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useOutletContext, useParams } from "react-router-dom";
 
 import FeatureGate from "../../../shared/components/FeatureGate";
 import Loader from "../../../shared/components/Loader";
@@ -8,9 +8,7 @@ import BalanceCard from "../../balances/components/BalanceCard";
 import useMyBalance from "../../balances/hooks/useMyBalance";
 import ExpenseCard from "../../expenses/components/ExpenseCard";
 import { getExpenses } from "../../expenses/expense.service";
-import GroupHeader from "../components/GroupHeader";
 import GroupMembers from "../components/GroupMembers";
-import useGroup from "../hooks/useGroup";
 
 function groupByDay(expenses) {
   const days = new Map();
@@ -19,6 +17,7 @@ function groupByDay(expenses) {
     const day = formatDate(expense.createdAt, {
       year: undefined,
     }).toUpperCase();
+
     days.set(day, [...(days.get(day) ?? []), expense]);
   }
 
@@ -27,47 +26,73 @@ function groupByDay(expenses) {
 
 function ExpenseList({ groupId, members, myId }) {
   const [expenses, setExpenses] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    getExpenses(groupId).then(setExpenses);
+    let cancelled = false;
+
+    async function loadExpenses() {
+      setExpenses(null);
+      setError("");
+
+      try {
+        const result = await getExpenses(groupId);
+
+        if (!cancelled) {
+          setExpenses(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || "Unable to load expenses.");
+        }
+      }
+    }
+
+    loadExpenses();
+
+    return () => {
+      cancelled = true;
+    };
   }, [groupId, members]);
 
   return (
-    <>
-      <div className="overflow-hidden rounded-xl border border-line bg-white">
-        {!expenses ? (
-          <Loader label="Loading expenses…" />
-        ) : expenses.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-mute">
-            No expenses yet. Add the first one with “+ Add expense”.
-          </p>
-        ) : (
-          groupByDay(expenses).map(([day, items]) => (
-            <section key={day}>
-              <h2 className="border-y border-line bg-canvas/60 px-4 py-1.5 text-[10.5px] font-extrabold tracking-widest text-mute first:border-t-0">
-                {day}
-              </h2>
-              <div className="divide-y divide-line">
-                {items.map((expense) => (
-                  <ExpenseCard
-                    key={expense.id}
-                    expense={expense}
-                    members={members}
-                    myId={myId}
-                    groupId={groupId}
-                  />
-                ))}
-              </div>
-            </section>
-          ))
-        )}
-      </div>
-    </>
+    <div className="overflow-hidden rounded-xl border border-line bg-white">
+      {error ? (
+        <p className="px-4 py-6 text-sm font-semibold text-danger">{error}</p>
+      ) : !expenses ? (
+        <Loader label="Loading expenses…" />
+      ) : expenses.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-mute">
+          No expenses yet. Add the first one with “+ Add expense”.
+        </p>
+      ) : (
+        groupByDay(expenses).map(([day, items]) => (
+          <section key={day}>
+            <h2 className="border-y border-line bg-canvas/60 px-4 py-1.5 text-[10.5px] font-extrabold tracking-widest text-mute first:border-t-0">
+              {day}
+            </h2>
+
+            <div className="divide-y divide-line">
+              {items.map((expense) => (
+                <ExpenseCard
+                  key={expense.id}
+                  expense={expense}
+                  members={members}
+                  myId={myId}
+                  groupId={groupId}
+                />
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+    </div>
   );
 }
 
 function ExpensesTab({ groupId, members, myId }) {
   const location = useLocation();
+
   const { balance, error: balanceError } = useMyBalance(groupId, myId);
 
   return (
@@ -99,39 +124,20 @@ function ExpensesTab({ groupId, members, myId }) {
 
 export default function GroupDetails({ tab = "expenses" }) {
   const { groupId } = useParams();
-  const { group, members, myId, isAdmin, loading, error, reload, setGroup } =
-    useGroup(groupId);
 
-  if (loading) return <Loader label="Loading group…" />;
+  const { members, myId, isAdmin, reloadGroup } = useOutletContext();
 
-  if (error) {
+  if (tab === "members") {
     return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
-        {error}
-      </p>
+      <GroupMembers
+        groupId={groupId}
+        members={members}
+        myId={myId}
+        isAdmin={isAdmin}
+        onChanged={reloadGroup}
+      />
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <GroupHeader
-        group={group}
-        members={members}
-        isAdmin={isAdmin}
-        onRenamed={(name) => setGroup({ name })}
-      />
-
-      {tab === "members" ? (
-        <GroupMembers
-          groupId={groupId}
-          members={members}
-          myId={myId}
-          isAdmin={isAdmin}
-          onChanged={reload}
-        />
-      ) : (
-        <ExpensesTab groupId={groupId} members={members} myId={myId} />
-      )}
-    </div>
-  );
+  return <ExpensesTab groupId={groupId} members={members} myId={myId} />;
 }

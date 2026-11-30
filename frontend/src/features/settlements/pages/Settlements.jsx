@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 
 import Avatar from "../../../shared/components/Avatar";
 import FeatureGate from "../../../shared/components/FeatureGate";
 import Button from "../../../shared/components/Button";
 import Input from "../../../shared/components/Input";
-import Loader from "../../../shared/components/Loader";
 import formatCurrency, { toPaise } from "../../../shared/utils/formatCurrency";
 import formatDate from "../../../shared/utils/formatDate";
 import { memberName } from "../../../shared/utils/members";
 import BalanceCard from "../../balances/components/BalanceCard";
 import useMyBalance from "../../balances/hooks/useMyBalance";
-import GroupHeader from "../../groups/components/GroupHeader";
-import useGroup from "../../groups/hooks/useGroup";
 import {
   getSettlements,
   recordPayment,
@@ -30,6 +27,7 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +58,7 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
     return () => {
       cancelled = true;
     };
-  }, [groupId, refreshKey]);
+  }, [groupId, refreshKey, retryCount]);
 
   useEffect(() => {
     if (!toast) return;
@@ -107,19 +105,20 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
 
           <button
             type="button"
-            onClick={() => setHistory((prev) => [...prev])}
+            onClick={() => setRetryCount((count) => count + 1)}
             className="self-start text-xs font-bold text-deep hover:underline"
           >
-            Refresh page to retry
+            Retry
           </button>
         </div>
       ) : history.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-mute">No payments recorded yet.</p>
+        <p className="px-4 py-6 text-sm text-mute">
+          No payments recorded yet.
+        </p>
       ) : (
         <ul className="divide-y divide-line">
           {history.map((settlement) => {
             const from = memberName(members, settlement.fromUserId, myId);
-
             const to = memberName(members, settlement.toUserId, myId);
 
             const isPayer = sameId(settlement.fromUserId, myId);
@@ -182,9 +181,7 @@ function PaymentHistory({ groupId, members, myId, refreshKey }) {
 
 export default function Settlements() {
   const { groupId } = useParams();
-
-  const { group, members, myId, isAdmin, loading, error, setGroup } =
-    useGroup(groupId);
+  const { members, myId } = useOutletContext();
 
   const {
     balance,
@@ -198,18 +195,6 @@ export default function Settlements() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
-
-  if (loading) {
-    return <Loader label="Loading group…" />;
-  }
-
-  if (error) {
-    return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
-        {error}
-      </p>
-    );
-  }
 
   const others = members.filter((member) => !sameId(member.id, myId));
 
@@ -271,124 +256,115 @@ export default function Settlements() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <GroupHeader
-        group={group}
-        members={members}
-        isAdmin={isAdmin}
-        onRenamed={(name) => setGroup({ name })}
-      />
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_280px]">
+      <div className="flex flex-col gap-4">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
+        >
+          <h2 className="text-sm font-extrabold">Record a payment</h2>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="flex flex-col gap-4">
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
-          >
-            <h2 className="text-sm font-extrabold">Record a payment</h2>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="settle-to" className="text-xs font-bold">
+              Paid to
+            </label>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settle-to" className="text-xs font-bold">
-                Paid to
-              </label>
-
-              <select
-                id="settle-to"
-                value={toUserId}
-                onChange={(e) => {
-                  setToUserId(e.target.value);
-                  setErrors((prev) => ({
-                    ...prev,
-                    toUserId: "",
-                    form: "",
-                  }));
-                }}
-                className={`rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-deep ${
-                  errors.toUserId ? "border-danger" : "border-line"
-                }`}
-              >
-                <option value="">Choose a member</option>
-
-                {others.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-
-              {errors.toUserId && (
-                <span className="text-xs font-semibold text-danger">
-                  {errors.toUserId}
-                </span>
-              )}
-            </div>
-
-            <Input
-              id="settle-amount"
-              label="Amount (₹)"
-              inputMode="decimal"
-              placeholder="720.00"
-              value={amount}
+            <select
+              id="settle-to"
+              value={toUserId}
               onChange={(e) => {
-                setAmount(e.target.value);
+                setToUserId(e.target.value);
                 setErrors((prev) => ({
                   ...prev,
-                  amount: "",
+                  toUserId: "",
                   form: "",
                 }));
               }}
-              error={errors.amount}
-            />
+              className={`rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-deep ${
+                errors.toUserId ? "border-danger" : "border-line"
+              }`}
+            >
+              <option value="">Choose a member</option>
 
-            {remaining > 0 && (
-              <button
-                type="button"
-                onClick={() => setAmount((remaining / 100).toFixed(2))}
-                className="self-start rounded-full border border-line px-3 py-1 text-xs font-semibold text-mute hover:text-ink"
-              >
-                Full remaining · {formatCurrency(remaining)}
-              </button>
+              {others.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                </option>
+              ))}
+            </select>
+
+            {errors.toUserId && (
+              <span className="text-xs font-semibold text-danger">
+                {errors.toUserId}
+              </span>
             )}
+          </div>
 
-            {errors.form && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">
-                {errors.form}
-              </p>
-            )}
+          <Input
+            id="settle-amount"
+            label="Amount (₹)"
+            inputMode="decimal"
+            placeholder="720.00"
+            value={amount}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              setErrors((prev) => ({
+                ...prev,
+                amount: "",
+                form: "",
+              }));
+            }}
+            error={errors.amount}
+          />
 
-            {notice && (
-              <p
-                role="status"
-                className="rounded-lg bg-mint/30 px-3 py-2 text-sm font-semibold text-success"
-              >
-                ✓ {notice}
-              </p>
-            )}
+          {remaining > 0 && (
+            <button
+              type="button"
+              onClick={() => setAmount((remaining / 100).toFixed(2))}
+              className="self-start rounded-full border border-line px-3 py-1 text-xs font-semibold text-mute hover:text-ink"
+            >
+              Full remaining · {formatCurrency(remaining)}
+            </button>
+          )}
 
-            <Button type="submit" loading={saving}>
-              Record payment
-            </Button>
-          </form>
+          {errors.form && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">
+              {errors.form}
+            </p>
+          )}
 
-          <FeatureGate feature="paymentHistory">
-            <PaymentHistory
-              groupId={groupId}
-              members={members}
-              myId={myId}
-              refreshKey={historyKey}
-            />
-          </FeatureGate>
-        </div>
+          {notice && (
+            <p
+              role="status"
+              className="rounded-lg bg-mint/30 px-3 py-2 text-sm font-semibold text-success"
+            >
+              ✓ {notice}
+            </p>
+          )}
 
-        <BalanceCard
-          balance={balance}
-          error={balanceError}
-          myId={myId}
-          groupId={groupId}
-          showSettleLink={false}
-        />
+          <Button type="submit" loading={saving}>
+            Record payment
+          </Button>
+        </form>
+
+        <FeatureGate feature="paymentHistory">
+          <PaymentHistory
+            groupId={groupId}
+            members={members}
+            myId={myId}
+            refreshKey={historyKey}
+          />
+        </FeatureGate>
       </div>
+
+      <BalanceCard
+        balance={balance}
+        error={balanceError}
+        myId={myId}
+        groupId={groupId}
+        showSettleLink={false}
+      />
     </div>
   );
 }

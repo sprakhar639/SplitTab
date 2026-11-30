@@ -13,12 +13,17 @@ import ResetPassword from "../features/auth/pages/ResetPassword";
 import Dashboard from "../features/dashboard/pages/Dashboard";
 import Groups from "../features/groups/pages/Groups";
 import GroupDetails from "../features/groups/pages/GroupDetails";
+import GroupLayout from "../features/groups/pages/GroupLayout";
+
 import Expenses from "../features/expenses/pages/Expenses";
 import AddExpense from "../features/expenses/pages/AddExpense";
 import ExpenseDetails from "../features/expenses/pages/ExpenseDetails";
+
 import Balances from "../features/balances/pages/Balances";
+
 import Settlements from "../features/settlements/pages/Settlements";
 import SettlementsOverview from "../features/settlements/pages/SettlementsOverview";
+
 import Assistant from "../features/assistant/pages/Assistant";
 import Reminders from "../features/reminders/pages/Reminders";
 import Integrations from "../features/integrations/pages/Integrations";
@@ -37,6 +42,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
+
           <Route path="/groups" element={<Groups />} />
 
           <Route
@@ -90,27 +96,28 @@ export default function AppRoutes() {
           />
 
           <Route path="/profile" element={<Profile />} />
-          <Route path="/groups/:groupId" element={<GroupDetails />} />
-          <Route
-            path="/groups/:groupId/members"
-            element={<GroupDetails tab="members" />}
-          />
-          <Route
-            path="/groups/:groupId/expenses/new"
-            element={<AddExpense />}
-          />
 
-          <Route
-            path="/groups/:groupId/expenses/:expenseId"
-            element={
-              <FeatureGate feature="expenseHistory" variant="page">
-                <ExpenseDetails />
-              </FeatureGate>
-            }
-          />
+          {/* Shared group layout: remains mounted during group navigation */}
+          <Route path="/groups/:groupId" element={<GroupLayout />}>
+            <Route index element={<GroupDetails />} />
 
-          <Route path="/groups/:groupId/balances" element={<Balances />} />
-          <Route path="/groups/:groupId/settle" element={<Settlements />} />
+            <Route path="members" element={<GroupDetails tab="members" />} />
+
+            <Route path="expenses/new" element={<AddExpense />} />
+
+            <Route
+              path="expenses/:expenseId"
+              element={
+                <FeatureGate feature="expenseHistory" variant="page">
+                  <ExpenseDetails />
+                </FeatureGate>
+              }
+            />
+
+            <Route path="balances" element={<Balances />} />
+
+            <Route path="settle" element={<Settlements />} />
+          </Route>
         </Route>
       </Route>
 

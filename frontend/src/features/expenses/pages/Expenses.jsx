@@ -411,7 +411,14 @@ export default function Expenses() {
 
               <div className="grid gap-3">
                 {expenses.map((expense) => (
-                  <ExpenseCard key={expense.id} expense={expense} myId={myId} />
+                  <ExpenseCard
+                    key={expense.id}
+                    expense={expense}
+                    members={expense.members}
+                    myId={myId}
+                    groupId={expense.group.id}
+                    groupName={expense.group.name}
+                  />
                 ))}
               </div>
             </section>

@@ -8,8 +8,7 @@ import SplitSelector from "./SplitSelector";
 
 const toRupees = (paise) => (paise / 100).toFixed(2);
 
-// Form values for an existing expense. It counts as an equal split only if
-// splitting the total equally gives exactly the stored amounts.
+// Form values for an existing expense.
 function initialValues(expense, members) {
   if (!expense) {
     return {
@@ -21,8 +20,14 @@ function initialValues(expense, members) {
     };
   }
 
-  const shares = new Map(expense.splits.map((split) => [split.userId, split.amount]));
-  const participants = members.map((member) => member.id).filter((id) => shares.has(id));
+  const shares = new Map(
+    expense.splits.map((split) => [split.userId, split.amount]),
+  );
+
+  const participants = members
+    .map((member) => member.id)
+    .filter((id) => shares.has(id));
+
   const isEqual = equalSplit(expense.amount, participants).every(
     (split) => shares.get(split.userId) === split.amount,
   );
@@ -34,23 +39,34 @@ function initialValues(expense, members) {
     participants,
     customAmounts: isEqual
       ? {}
-      : Object.fromEntries(participants.map((id) => [id, toRupees(shares.get(id))])),
+      : Object.fromEntries(
+          participants.map((id) => [id, toRupees(shares.get(id))]),
+        ),
   };
 }
 
-// Pass `expense` to edit an existing one; the payer stays whoever paid it.
-export default function ExpenseForm({ members, myId, expense, submitLabel = "Save expense", onSubmit, onCancel }) {
+// Pass expense to edit an existing expense.
+export default function ExpenseForm({
+  members,
+  myId,
+  expense,
+  submitLabel = "Save expense",
+  onSubmit,
+  onCancel,
+}) {
   const [initial] = useState(() => initialValues(expense, members));
+
   const [amount, setAmount] = useState(initial.amount);
   const [description, setDescription] = useState(initial.description);
   const [splitType, setSplitType] = useState(initial.splitType);
   const [participants, setParticipants] = useState(initial.participants);
   const [customAmounts, setCustomAmounts] = useState(initial.customAmounts);
+
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const amountInPaise = toPaise(amount) ?? 0;
-  // Backend splits equally in the order participants are sent.
+
   const orderedParticipants = members
     .map((member) => member.id)
     .filter((id) => participants.includes(id));
@@ -65,11 +81,15 @@ export default function ExpenseForm({ members, myId, expense, submitLabel = "Sav
     if (orderedParticipants.length === 0) {
       newErrors.split = "Pick at least one person to split with";
     } else if (splitType === "UNEQUAL") {
-      const amounts = orderedParticipants.map((id) => toPaise(customAmounts[id]));
+      const amounts = orderedParticipants.map((id) =>
+        toPaise(customAmounts[id]),
+      );
 
-      if (amounts.some((value) => !value)) {
+      if (amounts.some((value) => !value || value <= 0)) {
         newErrors.split = "Enter an amount above zero for everyone selected";
-      } else if (amounts.reduce((sum, value) => sum + value, 0) !== amountInPaise) {
+      } else if (
+        amounts.reduce((sum, value) => sum + value, 0) !== amountInPaise
+      ) {
         newErrors.split = `Splits must add up to ${formatCurrency(amountInPaise)}`;
       }
     }
@@ -81,23 +101,32 @@ export default function ExpenseForm({ members, myId, expense, submitLabel = "Sav
     e.preventDefault();
 
     const validationErrors = validate();
+
     setErrors(validationErrors);
+
     if (Object.keys(validationErrors).length > 0) return;
 
+    // Backend expects integer amounts in paise.
     const payload =
       splitType === "EQUAL"
-        ? { amount: amount.trim(), description, splitType, participants: orderedParticipants }
+        ? {
+            amount: amountInPaise,
+            description: description.trim(),
+            splitType,
+            participants: orderedParticipants.map(Number),
+          }
         : {
-            amount: amount.trim(),
-            description,
+            amount: amountInPaise,
+            description: description.trim(),
             splitType,
             splits: orderedParticipants.map((userId) => ({
-              userId,
-              amount: customAmounts[userId].trim(),
+              userId: Number(userId),
+              amount: toPaise(customAmounts[userId]),
             })),
           };
 
     setSubmitting(true);
+
     try {
       await onSubmit(payload);
     } catch (err) {
@@ -149,7 +178,11 @@ export default function ExpenseForm({ members, myId, expense, submitLabel = "Sav
         }}
         customAmounts={customAmounts}
         onCustomAmountChange={(userId, value) => {
-          setCustomAmounts((prev) => ({ ...prev, [userId]: value }));
+          setCustomAmounts((prev) => ({
+            ...prev,
+            [userId]: value,
+          }));
+
           setErrors((prev) => ({ ...prev, split: "" }));
         }}
         error={errors.split}
@@ -165,6 +198,7 @@ export default function ExpenseForm({ members, myId, expense, submitLabel = "Sav
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
+
         <Button type="submit" loading={submitting}>
           {submitLabel}
         </Button>

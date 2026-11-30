@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAuth } from "../../../context/AuthContext";
 import Loader from "../../../shared/components/Loader";
@@ -36,28 +36,46 @@ export default function SettlementsOverview() {
   const [settling, setSettling] = useState(null);
   const [reminding, setReminding] = useState(null);
   const [notice, setNotice] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const { groups, expenses } = await getAllExpenses();
-      const settlements = await getAllSettlements(groups);
-
-      const result = getPeopleBalances(expenses, settlements, myId);
-
-      setPeople(result);
-    } catch (err) {
-      setError(err?.message || "Unable to load settlement balances.");
-    } finally {
-      setLoading(false);
-    }
-  }, [myId]);
-
+  // Load settlement balances on mount and whenever a refresh is requested.
   useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const { groups, expenses } = await getAllExpenses();
+        const settlements = await getAllSettlements(groups);
+
+        const result = getPeopleBalances(expenses, settlements, myId);
+
+        if (!cancelled) {
+          setPeople(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || "Unable to load settlement balances.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    if (myId == null) {
+      return;
+    }
+
     load();
-  }, [load]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [myId, retryCount]);
 
   function toggle(userId) {
     setExpanded((prev) => {
@@ -93,12 +111,13 @@ export default function SettlementsOverview() {
     }
   }
 
-  async function handleRecorded(message) {
+  function handleRecorded(message) {
     setSettling(null);
     setNotice(message);
     setActionError("");
 
-    await load();
+    // Reload balances after a successful payment.
+    setRetryCount((count) => count + 1);
   }
 
   if (!myId) {
@@ -121,7 +140,7 @@ export default function SettlementsOverview() {
 
         <button
           type="button"
-          onClick={load}
+          onClick={() => setRetryCount((count) => count + 1)}
           className="self-start text-xs font-bold text-deep hover:underline"
         >
           Try again
@@ -153,7 +172,7 @@ export default function SettlementsOverview() {
     .filter(
       (person) =>
         !q ||
-        person.name.toLowerCase().includes(q) ||
+        person.name?.toLowerCase().includes(q) ||
         person.email?.toLowerCase().includes(q),
     );
 
@@ -173,12 +192,16 @@ export default function SettlementsOverview() {
 
           <button
             type="button"
-            onClick={load}
+            onClick={() => setRetryCount((count) => count + 1)}
             className="shrink-0 text-xs font-bold text-deep hover:underline"
           >
             Retry
           </button>
         </div>
+      )}
+
+      {loading && (
+        <p className="text-xs text-mute">Refreshing settlement balances…</p>
       )}
 
       <dl className="grid gap-3 sm:grid-cols-3">

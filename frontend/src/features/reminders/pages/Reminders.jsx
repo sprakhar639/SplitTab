@@ -1,166 +1,512 @@
-import { useEffect, useState } from "react";
-
-import { useAuth } from "../../../context/AuthContext";
-import Button from "../../../shared/components/Button";
-import Loader from "../../../shared/components/Loader";
-import Modal from "../../../shared/components/Modal";
-import { getMyGroups } from "../../groups/group.service";
-import { getConnections } from "../../integrations/integration.service";
-import ReminderCard from "../components/ReminderCard";
-import ReminderForm from "../components/ReminderForm";
+import { useMemo, useState } from "react";
 import {
-  REMINDER_TYPES,
-  createReminder,
-  deleteReminder,
-  getReminders,
-  nextRun,
-  updateReminder,
-} from "../reminder.service";
+  ArrowLeft,
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock3,
+  Search,
+  Send,
+} from "lucide-react";
 
-export default function Reminders() {
-  const { user } = useAuth();
+import Avatar from "../../../shared/components/Avatar";
+import Button from "../../../shared/components/Button";
+import formatCurrency from "../../../shared/utils/formatCurrency";
 
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  // { mode: "create", presetType } | { mode: "edit", reminder } | null
-  const [editor, setEditor] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+const FREQUENCIES = [
+  { value: "DAILY", label: "Daily" },
+  { value: "WEEKLY", label: "Weekly" },
+  { value: "MONTHLY", label: "Monthly" },
+];
 
-  useEffect(() => {
-    Promise.all([getReminders(), getMyGroups(), getConnections(user?.email)])
-      .then(([reminders, groups, connections]) => setData({ reminders, groups, connections }))
-      .catch((err) => setError(err.message));
-  }, [user?.email]);
+// ============================================
+// SEARCHABLE PEOPLE SELECTOR
+// ============================================
 
-  function replaceReminders(update) {
-    setData((prev) => ({ ...prev, reminders: update(prev.reminders) }));
-  }
+function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(true);
 
-  async function handleSave(reminder) {
-    if (editor.mode === "edit") {
-      const updated = await updateReminder(editor.reminder.id, reminder);
-      replaceReminders((list) => list.map((item) => (item.id === updated.id ? updated : item)));
-    } else {
-      const created = await createReminder(reminder);
-      replaceReminders((list) => [...list, created]);
-    }
-    setEditor(null);
-  }
+  const filteredPeople = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
 
-  async function handleToggle(reminder) {
-    const updated = await updateReminder(reminder.id, { enabled: !reminder.enabled });
-    replaceReminders((list) => list.map((item) => (item.id === updated.id ? updated : item)));
-  }
+    if (!normalized) return people;
 
-  async function handleDelete() {
-    await deleteReminder(deleting.id);
-    replaceReminders((list) => list.filter((item) => item.id !== deleting.id));
-    setDeleting(null);
-  }
+    return people.filter((person) =>
+      [person.name, person.email].some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(normalized),
+      ),
+    );
+  }, [people, query]);
 
-  if (error) {
-    return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">{error}</p>
+  const allVisibleSelected =
+    filteredPeople.length > 0 &&
+    filteredPeople.every((person) => selectedIds.includes(String(person.id)));
+
+  function togglePerson(id) {
+    const key = String(id);
+
+    onChange(
+      selectedIds.includes(key)
+        ? selectedIds.filter((item) => item !== key)
+        : [...selectedIds, key],
     );
   }
 
-  if (!data) return <Loader label="Loading reminders…" />;
+  function toggleAllVisible() {
+    const visibleIds = filteredPeople.map((person) => String(person.id));
 
-  // Enabled reminders first, soonest at the top.
-  const sorted = [...data.reminders].sort(
-    (a, b) => Number(b.enabled) - Number(a.enabled) || nextRun(a) - nextRun(b),
-  );
+    if (allVisibleSelected) {
+      onChange(selectedIds.filter((id) => !visibleIds.includes(id)));
+    } else {
+      onChange([...new Set([...selectedIds, ...visibleIds])]);
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Reminders</h1>
-          <p className="text-sm text-mute">Nudges, recurring expenses and spending reports on a schedule.</p>
+    <div className="space-y-2">
+      <label className="block text-xs font-bold text-ink">
+        {label}
+        <span className="text-danger"> *</span>
+      </label>
+
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
+        {/* Search */}
+
+        <div className="flex items-center gap-2 border-b border-line px-3">
+          <Search size={16} className="shrink-0 text-mute" />
+
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => setOpen(true)}
+            placeholder="Search by name or email..."
+            className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mute"
+          />
+
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="text-mute"
+            aria-label="Toggle people list"
+          >
+            <ChevronDown
+              size={17}
+              className={`transition ${open ? "rotate-180" : ""}`}
+            />
+          </button>
         </div>
-        <Button onClick={() => setEditor({ mode: "create" })}>+ New reminder</Button>
+
+        {/* People List */}
+
+        {open && (
+          <div className="max-h-64 overflow-y-auto">
+            {/* Select All */}
+
+            <label className="flex cursor-pointer items-center gap-3 border-b border-line bg-mint/20 px-3 py-2.5 text-sm font-bold hover:bg-mint/30">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleAllVisible}
+                className="size-4 accent-deep"
+              />
+
+              <span>Select All</span>
+
+              <span className="text-xs font-normal text-mute">
+                ({filteredPeople.length} people)
+              </span>
+            </label>
+
+            {/* Individual People */}
+
+            {filteredPeople.length > 0 ? (
+              filteredPeople.map((person) => {
+                const id = String(person.id);
+                const checked = selectedIds.includes(id);
+
+                return (
+                  <label
+                    key={id}
+                    className="grid cursor-pointer grid-cols-[16px_32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2 last:border-0 hover:bg-canvas/70"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePerson(id)}
+                      className="size-4 accent-deep"
+                    />
+
+                    <Avatar name={person.name} id={person.id} size="size-8" />
+
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-ink">
+                        {person.name}
+                      </span>
+
+                      <span className="block truncate text-xs text-mute">
+                        {person.email || "No email available"}
+                      </span>
+                    </span>
+
+                    <span className="whitespace-nowrap rounded-full bg-mint/30 px-2 py-1 text-[10px] font-bold text-deep">
+                      {formatCurrency(person.amount)}
+                    </span>
+                  </label>
+                );
+              })
+            ) : (
+              <p className="px-3 py-8 text-center text-xs text-mute">
+                No matching people found.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
-      {sorted.length === 0 ? (
-        <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6">
-          <div>
-            <h2 className="text-lg font-extrabold">Start with one of these</h2>
-            <p className="text-sm text-mute">You can change the schedule and channels before saving.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {REMINDER_TYPES.map((type) => (
-              <button
-                key={type.value}
-                type="button"
-                onClick={() => setEditor({ mode: "create", presetType: type.value })}
-                className="flex flex-col gap-2 rounded-xl border border-line p-4 text-left transition hover:border-deep/40 hover:shadow-sm"
-              >
-                <span className="grid size-9 place-items-center rounded-lg bg-canvas text-lg font-extrabold text-deep">
-                  {type.badge}
-                </span>
-                <span className="font-bold">{type.label}</span>
-                <span className="text-xs text-mute">{type.description}</span>
-              </button>
-            ))}
+      <p className="text-right text-xs text-mute">
+        {selectedIds.length} selected
+      </p>
+    </div>
+  );
+}
+
+// ============================================
+// REMINDER PANEL
+// ============================================
+
+function ReminderPanel({
+  title,
+  description,
+  icon: Icon,
+  enabled,
+  onEnabledChange,
+  people,
+  selectedIds,
+  onSelectionChange,
+  label,
+}) {
+  return (
+    <section className="h-full overflow-hidden rounded-xl border border-line bg-white">
+      {/* Header */}
+
+      <div className="flex items-center justify-between gap-3 bg-mint/25 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-deep">
+            <Icon size={19} />
+          </span>
+
+          <div className="min-w-0">
+            <h2 className="font-extrabold text-ink">{title}</h2>
+
+            <p className="text-xs text-mute">{description}</p>
           </div>
         </div>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {sorted.map((reminder) => (
-            <ReminderCard
-              key={reminder.id}
-              reminder={reminder}
-              groups={data.groups}
-              connections={data.connections}
-              onToggle={() => handleToggle(reminder)}
-              onEdit={() => setEditor({ mode: "edit", reminder })}
-              onDelete={() => setDeleting(reminder)}
-            />
-          ))}
-        </ul>
+
+        {/* Toggle */}
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          onClick={() => onEnabledChange(!enabled)}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+            enabled ? "bg-deep" : "bg-slate-300"
+          }`}
+        >
+          <span
+            className={`absolute top-1 size-4 rounded-full bg-white transition ${
+              enabled ? "left-6" : "left-1"
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Body */}
+
+      <div className="p-4">
+        {enabled ? (
+          <PersonPicker
+            people={people}
+            selectedIds={selectedIds}
+            onChange={onSelectionChange}
+            label={label}
+          />
+        ) : (
+          <p className="py-4 text-sm text-mute">This reminder is turned off.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ============================================
+// MAIN REMINDER FORM
+// ============================================
+
+export default function ReminderForm({
+  initial,
+  peopleWhoOweMe = [],
+  peopleIOwe = [],
+  onSave,
+  onCancel,
+}) {
+  const [frequency, setFrequency] = useState(initial?.frequency ?? "DAILY");
+
+  const [time, setTime] = useState(initial?.time ?? "09:00");
+
+  const [remindOthersEnabled, setRemindOthersEnabled] = useState(
+    initial?.remindOthersEnabled ?? true,
+  );
+
+  const [remindMeEnabled, setRemindMeEnabled] = useState(
+    initial?.remindMeEnabled ?? true,
+  );
+
+  const [othersSelected, setOthersSelected] = useState(
+    (initial?.remindOthersUserIds ?? []).map(String),
+  );
+
+  const [meSelected, setMeSelected] = useState(
+    (initial?.remindMeUserIds ?? []).map(String),
+  );
+
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  // ==========================================
+  // FORM SUBMISSION
+  // ==========================================
+
+  async function submit(event) {
+    event.preventDefault();
+
+    const nextErrors = {};
+
+    if (remindOthersEnabled && othersSelected.length === 0) {
+      nextErrors.others = "Select at least one person to remind.";
+    }
+
+    if (remindMeEnabled && meSelected.length === 0) {
+      nextErrors.me = "Select at least one person for your reminders.";
+    }
+
+    if (!remindOthersEnabled && !remindMeEnabled) {
+      nextErrors.form = "Enable at least one reminder.";
+    }
+
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) return;
+
+    const payload = {
+      type: "SETTLE_UP",
+
+      frequency,
+      dayOfWeek: initial?.dayOfWeek ?? 1,
+      dayOfMonth: initial?.dayOfMonth ?? 1,
+
+      time,
+
+      channels: ["email"],
+
+      enabled: initial?.enabled ?? true,
+
+      remindOthersEnabled,
+      remindMeEnabled,
+
+      remindOthersUserIds: remindOthersEnabled ? othersSelected : [],
+
+      remindMeUserIds: remindMeEnabled ? meSelected : [],
+    };
+
+    setSaving(true);
+
+    try {
+      await onSave(payload);
+    } catch (error) {
+      setErrors({
+        form: error?.message || "Could not save this reminder.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ==========================================
+  // RENDER
+  // ==========================================
+
+  return (
+    <form
+      onSubmit={submit}
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
+      noValidate
+    >
+      {/* Page Header */}
+
+      <header>
+        <div className="mb-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-2 text-xs font-semibold text-mute transition hover:text-deep"
+          >
+            <ArrowLeft size={15} />
+            Reminders
+            <span>›</span>
+            Create Reminder
+          </button>
+        </div>
+
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          Create Reminder
+        </h1>
+
+        <p className="text-sm text-mute">
+          Choose who to remind and when reminders should run.
+        </p>
+      </header>
+
+      {/* ================================== */}
+      {/* REMINDER SCHEDULE */}
+      {/* ================================== */}
+
+      <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <CalendarDays size={19} className="text-deep" />
+
+          <h2 className="font-extrabold text-ink">Reminder Schedule</h2>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-[1fr_220px]">
+          {/* Frequency */}
+
+          <div>
+            <label className="mb-2 block text-xs font-bold text-ink">
+              Frequency
+            </label>
+
+            <div className="grid grid-cols-3 gap-2">
+              {FREQUENCIES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setFrequency(option.value)}
+                  aria-pressed={frequency === option.value}
+                  className={`rounded-lg border px-2 py-2.5 text-sm font-bold transition ${
+                    frequency === option.value
+                      ? "border-deep bg-deep text-white"
+                      : "border-line bg-white text-ink hover:border-deep/40"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Time */}
+
+          <div>
+            <label
+              htmlFor="reminder-time"
+              className="mb-2 block text-xs font-bold text-ink"
+            >
+              Time
+            </label>
+
+            <div className="flex h-[42px] items-center gap-2 rounded-lg border border-line px-3">
+              <Clock3 size={16} className="text-mute" />
+
+              <input
+                id="reminder-time"
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================== */}
+      {/* SIDE-BY-SIDE REMINDER PANELS */}
+      {/* ================================== */}
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        {/* REMIND OTHERS */}
+
+        <div className="min-w-0">
+          <ReminderPanel
+            title="Remind Others"
+            description="Send reminders to people who currently owe you money."
+            icon={Send}
+            enabled={remindOthersEnabled}
+            onEnabledChange={setRemindOthersEnabled}
+            people={peopleWhoOweMe}
+            selectedIds={othersSelected}
+            onSelectionChange={setOthersSelected}
+            label="Select people to remind"
+          />
+
+          {errors.others && (
+            <p className="mt-2 text-xs font-semibold text-danger">
+              {errors.others}
+            </p>
+          )}
+        </div>
+
+        {/* REMIND ME */}
+
+        <div className="min-w-0">
+          <ReminderPanel
+            title="Remind Me"
+            description="Get reminders about people you currently owe money to."
+            icon={Bell}
+            enabled={remindMeEnabled}
+            onEnabledChange={setRemindMeEnabled}
+            people={peopleIOwe}
+            selectedIds={meSelected}
+            onSelectionChange={setMeSelected}
+            label="Select people whose balances you owe"
+          />
+
+          {errors.me && (
+            <p className="mt-2 text-xs font-semibold text-danger">
+              {errors.me}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* General Error */}
+
+      {errors.form && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">
+          {errors.form}
+        </p>
       )}
 
-      <p className="text-xs text-mute">
-        Reminders are mocked and stored in this browser. Nothing is sent or added
-        automatically until the backend scheduler exists.
-      </p>
+      {/* ================================== */}
+      {/* FOOTER ACTIONS */}
+      {/* ================================== */}
 
-      <Modal
-        open={Boolean(editor)}
-        size="lg"
-        title={editor?.mode === "edit" ? "Edit reminder" : "New reminder"}
-        onClose={() => setEditor(null)}
-      >
-        {editor && (
-          <ReminderForm
-            key={editor.reminder?.id ?? editor.presetType ?? "new"}
-            initial={editor.reminder}
-            presetType={editor.presetType}
-            groups={data.groups}
-            connections={data.connections}
-            onSave={handleSave}
-            onCancel={() => setEditor(null)}
-          />
-        )}
-      </Modal>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4 pb-3">
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
 
-      <Modal
-        open={Boolean(deleting)}
-        title="Delete this reminder?"
-        onClose={() => setDeleting(null)}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setDeleting(null)}>
-              Keep it
-            </Button>
-            <Button variant="danger" onClick={handleDelete}>
-              Delete reminder
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-mute">It stops running straight away. You can turn it off instead to keep the settings.</p>
-      </Modal>
-    </div>
+        <Button type="submit" loading={saving} disabled={saving}>
+          <Check size={16} />
+
+          {initial ? "Save Changes" : "Create Reminder"}
+        </Button>
+      </div>
+    </form>
   );
 }

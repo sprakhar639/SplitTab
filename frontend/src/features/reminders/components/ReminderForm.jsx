@@ -1,12 +1,17 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock3,
+  Search,
+  Send,
+} from "lucide-react";
 
+import Avatar from "../../../shared/components/Avatar";
 import Button from "../../../shared/components/Button";
-import Input from "../../../shared/components/Input";
-import GlassSelect from "../../../shared/components/GlassSelect";
-import { toPaise } from "../../../shared/utils/formatCurrency";
-import { INTEGRATIONS } from "../../integrations/integration.service";
-import { REMINDER_TYPES, WEEKDAYS, describeSchedule } from "../reminder.service";
+import formatCurrency from "../../../shared/utils/formatCurrency";
 
 const FREQUENCIES = [
   { value: "DAILY", label: "Daily" },
@@ -14,316 +19,452 @@ const FREQUENCIES = [
   { value: "MONTHLY", label: "Monthly" },
 ];
 
+// Searchable multi-select component.
+function PersonPicker({ people, selectedIds, onChange, label }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(true);
 
-function initialState(initial, presetType) {
-  const type = initial?.type ?? presetType ?? "SETTLE_UP";
-  const defaults = REMINDER_TYPES.find((option) => option.value === type).defaults;
+  const filteredPeople = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
 
-  return {
-    type,
-    groupId: initial?.groupId ?? "",
-    direction: initial?.direction ?? "I_OWE",
-    threshold: initial?.threshold ? String(initial.threshold / 100) : "",
-    description: initial?.description ?? "",
-    amount: initial?.amount ? String(initial.amount / 100) : "",
-    mode: initial?.mode ?? "REMIND",
-    frequency: initial?.frequency ?? defaults.frequency,
-    dayOfWeek: initial?.dayOfWeek ?? defaults.dayOfWeek ?? 0,
-    dayOfMonth: initial?.dayOfMonth ?? defaults.dayOfMonth ?? 1,
-    time: initial?.time ?? "09:00",
-    channels: initial?.channels ?? ["email"],
-  };
-}
+    if (!normalized) return people;
 
-function ChoiceButton({ selected, onClick, children }) {
+    return people.filter((person) =>
+      [person.name, person.email].some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(normalized),
+      ),
+    );
+  }, [people, query]);
+
+  const allVisibleSelected =
+    filteredPeople.length > 0 &&
+    filteredPeople.every((person) => selectedIds.includes(String(person.id)));
+
+  function togglePerson(id) {
+    const key = String(id);
+
+    onChange(
+      selectedIds.includes(key)
+        ? selectedIds.filter((item) => item !== key)
+        : [...selectedIds, key],
+    );
+  }
+
+  function toggleAllVisible() {
+    const visibleIds = filteredPeople.map((person) => String(person.id));
+
+    if (allVisibleSelected) {
+      onChange(selectedIds.filter((id) => !visibleIds.includes(id)));
+    } else {
+      onChange([...new Set([...selectedIds, ...visibleIds])]);
+    }
+  }
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
-        selected ? "border-deep bg-deep text-white" : "border-line bg-white text-ink hover:border-deep/40"
-      }`}
-    >
-      {children}
-    </button>
+    <div className="space-y-2">
+      <label className="block text-xs font-bold text-ink">
+        {label}
+        <span className="text-danger"> *</span>
+      </label>
+
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
+        {/* Search */}
+
+        <div className="flex items-center gap-2 border-b border-line px-3">
+          <Search size={16} className="shrink-0 text-mute" />
+
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => setOpen(true)}
+            placeholder="Search by name or email..."
+            className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mute"
+            aria-label="Search people by name or email"
+          />
+
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-label="Toggle people list"
+            className="text-mute"
+          >
+            <ChevronDown
+              size={17}
+              className={`transition ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        </div>
+
+        {/* People List */}
+
+        {open && (
+          <div className="max-h-60 overflow-y-auto">
+            {/* Select All */}
+
+            <label className="flex cursor-pointer items-center gap-3 border-b border-line bg-mint/20 px-3 py-2.5 text-sm font-bold hover:bg-mint/30">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleAllVisible}
+                className="size-4 accent-deep"
+              />
+
+              <span>Select All</span>
+
+              <span className="text-xs font-normal text-mute">
+                ({filteredPeople.length}{" "}
+                {filteredPeople.length === 1 ? "person" : "people"})
+              </span>
+            </label>
+
+            {/* Individual People */}
+
+            {filteredPeople.length > 0 ? (
+              filteredPeople.map((person) => {
+                const id = String(person.id);
+
+                const checked = selectedIds.includes(id);
+
+                return (
+                  <label
+                    key={id}
+                    className="grid cursor-pointer grid-cols-[16px_32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2 last:border-0 hover:bg-canvas/70"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePerson(id)}
+                      className="size-4 accent-deep"
+                    />
+
+                    <Avatar name={person.name} id={person.id} size="size-8" />
+
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-ink">
+                        {person.name}
+                      </span>
+
+                      <span className="block truncate text-xs text-mute">
+                        {person.email || "No email available"}
+                      </span>
+                    </span>
+
+                    <span className="whitespace-nowrap rounded-full bg-mint/30 px-2.5 py-1 text-[11px] font-bold text-deep">
+                      {formatCurrency(person.amount)}
+                    </span>
+                  </label>
+                );
+              })
+            ) : (
+              <p className="px-3 py-5 text-center text-xs text-mute">
+                No matching people found.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <p className="text-right text-xs text-mute">
+        {selectedIds.length} selected
+      </p>
+    </div>
   );
 }
 
-export default function ReminderForm({ initial, presetType, groups, connections, onSave, onCancel }) {
-  const [form, setForm] = useState(() => initialState(initial, presetType));
+// Reusable reminder section.
+function ReminderPanel({
+  title,
+  description,
+  icon: Icon,
+  enabled,
+  onEnabledChange,
+  people,
+  selectedIds,
+  onSelectionChange,
+  label,
+}) {
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-white">
+      {/* Header */}
+
+      <div className="flex items-center justify-between gap-3 bg-mint/25 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-lg bg-white text-deep">
+            <Icon size={19} />
+          </span>
+
+          <div>
+            <h2 className="font-extrabold text-ink">{title}</h2>
+
+            <p className="text-xs text-mute">{description}</p>
+          </div>
+        </div>
+
+        {/* Toggle */}
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          onClick={() => onEnabledChange(!enabled)}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+            enabled ? "bg-deep" : "bg-slate-300"
+          }`}
+        >
+          <span
+            className={`absolute top-1 size-4 rounded-full bg-white transition ${
+              enabled ? "left-6" : "left-1"
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Body */}
+
+      <div className={`p-4 ${enabled ? "" : "opacity-50"}`}>
+        {enabled ? (
+          <PersonPicker
+            people={people}
+            selectedIds={selectedIds}
+            onChange={onSelectionChange}
+            label={label}
+          />
+        ) : (
+          <p className="text-sm text-mute">This reminder is turned off.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Main reminder form.
+export default function ReminderForm({
+  initial,
+  peopleWhoOweMe = [],
+  peopleIOwe = [],
+  onSave,
+  onCancel,
+}) {
+  const [frequency, setFrequency] = useState(initial?.frequency ?? "DAILY");
+
+  const [time, setTime] = useState(initial?.time ?? "09:00");
+
+  const [remindOthersEnabled, setRemindOthersEnabled] = useState(
+    initial?.remindOthersEnabled ?? true,
+  );
+
+  const [remindMeEnabled, setRemindMeEnabled] = useState(
+    initial?.remindMeEnabled ?? true,
+  );
+
+  const [othersSelected, setOthersSelected] = useState(
+    (initial?.remindOthersUserIds ?? []).map(String),
+  );
+
+  const [meSelected, setMeSelected] = useState(
+    (initial?.remindMeUserIds ?? []).map(String),
+  );
+
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
-  const isEditing = Boolean(initial);
-  const connected = INTEGRATIONS.filter((integration) => connections[integration.id]);
+  async function submit(event) {
+    event.preventDefault();
 
-  function update(changes) {
-    setForm((prev) => ({ ...prev, ...changes }));
-    setErrors({});
-  }
+    const nextErrors = {};
 
-  function chooseType(type) {
-    const defaults = REMINDER_TYPES.find((option) => option.value === type).defaults;
-    update({ type, ...defaults });
-  }
-
-  function toggleChannel(id) {
-    update({
-      channels: form.channels.includes(id)
-        ? form.channels.filter((channel) => channel !== id)
-        : [...form.channels, id],
-    });
-  }
-
-  function validate() {
-    const newErrors = {};
-
-    if (form.type === "SETTLE_UP" && form.threshold && toPaise(form.threshold) === null) {
-      newErrors.threshold = "Enter an amount like 500, or leave it empty";
+    if (remindOthersEnabled && othersSelected.length === 0) {
+      nextErrors.others = "Select at least one person to remind.";
     }
 
-    if (form.type === "RECURRING_EXPENSE") {
-      if (!form.groupId) newErrors.groupId = "Pick the group this expense belongs to";
-      if (!form.description.trim()) newErrors.description = "Describe the expense, like Rent";
-      if (!toPaise(form.amount)) newErrors.amount = "Enter an amount like 30000";
+    if (remindMeEnabled && meSelected.length === 0) {
+      nextErrors.me = "Select at least one person for your reminders.";
     }
 
-    if (form.channels.length === 0) newErrors.channels = "Pick at least one place to send it";
+    if (!remindOthersEnabled && !remindMeEnabled) {
+      nextErrors.form = "Enable at least one reminder.";
+    }
 
-    return newErrors;
-  }
+    setErrors(nextErrors);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+    if (Object.keys(nextErrors).length) return;
 
-    const validationErrors = validate();
-    setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    const payload = {
+      type: "SETTLE_UP",
 
-    const reminder = {
-      type: form.type,
-      groupId: form.groupId ? Number(form.groupId) : null,
-      frequency: form.frequency,
-      dayOfWeek: Number(form.dayOfWeek),
-      dayOfMonth: Number(form.dayOfMonth),
-      time: form.time,
-      channels: form.channels,
+      frequency,
+      dayOfWeek: initial?.dayOfWeek ?? 1,
+      dayOfMonth: initial?.dayOfMonth ?? 1,
+      time,
+
+      channels: ["email"],
+
       enabled: initial?.enabled ?? true,
-      ...(form.type === "SETTLE_UP" && {
-        direction: form.direction,
-        threshold: toPaise(form.threshold) ?? 0,
-      }),
-      ...(form.type === "RECURRING_EXPENSE" && {
-        description: form.description.trim(),
-        amount: toPaise(form.amount),
-        mode: form.mode,
-      }),
+
+      remindOthersEnabled,
+      remindMeEnabled,
+
+      remindOthersUserIds: remindOthersEnabled ? othersSelected : [],
+
+      remindMeUserIds: remindMeEnabled ? meSelected : [],
     };
 
     setSaving(true);
+
     try {
-      await onSave(reminder);
-    } catch (err) {
-      setErrors({ form: err.message });
+      await onSave(payload);
+    } catch (error) {
+      setErrors({
+        form: error?.message || "Could not save this reminder.",
+      });
+    } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-      {!isEditing && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-xs font-bold">Type</legend>
-          {REMINDER_TYPES.map((option) => (
-            <ChoiceButton
-              key={option.value}
-              selected={form.type === option.value}
-              onClick={() => chooseType(option.value)}
-            >
-              <span className="block font-bold">{option.label}</span>
-              <span className={`block text-xs ${form.type === option.value ? "text-white/70" : "text-mute"}`}>
-                {option.description}
-              </span>
-            </ChoiceButton>
-          ))}
-        </fieldset>
-      )}
+    <form
+      onSubmit={submit}
+      className="mx-auto flex w-full max-w-5xl flex-col gap-5"
+      noValidate
+    >
+      {/* Header */}
 
-      {form.type === "SETTLE_UP" && (
-        <>
-          <fieldset className="grid grid-cols-2 gap-2">
-            <legend className="mb-1.5 text-xs font-bold">Who should be reminded</legend>
-            <ChoiceButton selected={form.direction === "I_OWE"} onClick={() => update({ direction: "I_OWE" })}>
-              Me, when I owe
-            </ChoiceButton>
-            <ChoiceButton
-              selected={form.direction === "OWED_TO_ME"}
-              onClick={() => update({ direction: "OWED_TO_ME" })}
-            >
-              People who owe me
-            </ChoiceButton>
-          </fieldset>
-          <Input
-            id="reminder-threshold"
-            label="Only when it's more than (₹)"
-            inputMode="decimal"
-            placeholder="500"
-            value={form.threshold}
-            onChange={(e) => update({ threshold: e.target.value })}
-            error={errors.threshold}
-            hint="Leave empty to remind about any amount."
-          />
-        </>
-      )}
-
-      {form.type === "RECURRING_EXPENSE" && (
-        <>
-          <Input
-            id="reminder-description"
-            label="Expense"
-            placeholder="Rent"
-            value={form.description}
-            onChange={(e) => update({ description: e.target.value })}
-            error={errors.description}
-          />
-          <Input
-            id="reminder-amount"
-            label="Amount (₹)"
-            inputMode="decimal"
-            placeholder="30000"
-            value={form.amount}
-            onChange={(e) => update({ amount: e.target.value })}
-            error={errors.amount}
-            hint="Split equally among everyone in the group."
-          />
-          <fieldset className="grid grid-cols-2 gap-2">
-            <legend className="mb-1.5 text-xs font-bold">When it's due</legend>
-            <ChoiceButton selected={form.mode === "REMIND"} onClick={() => update({ mode: "REMIND" })}>
-              Remind me to add it
-            </ChoiceButton>
-            <ChoiceButton selected={form.mode === "AUTO"} onClick={() => update({ mode: "AUTO" })}>
-              Add it automatically
-            </ChoiceButton>
-          </fieldset>
-        </>
-      )}
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="reminder-group" className="text-xs font-bold">
-          Group
-        </label>
-        <GlassSelect
-          id="reminder-group"
-          ariaLabel="Group"
-          value={form.groupId}
-          onChange={(value) => update({ groupId: value })}
-          invalid={Boolean(errors.groupId)}
-          placeholder={form.type === "RECURRING_EXPENSE" ? "Choose a group" : "All groups"}
-          options={[
-            {
-              value: "",
-              label: form.type === "RECURRING_EXPENSE" ? "Choose a group" : "All groups",
-            },
-            ...groups.map((group) => ({
-              value: String(group.id),
-              label: group.name,
-            })),
-          ]}
-        />
-        {errors.groupId && <span className="text-xs font-semibold text-danger">{errors.groupId}</span>}
-      </div>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1.5 text-xs font-bold">Schedule</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {FREQUENCIES.map((option) => (
-            <ChoiceButton
-              key={option.value}
-              selected={form.frequency === option.value}
-              onClick={() => update({ frequency: option.value })}
-            >
-              <span className="block text-center font-semibold">{option.label}</span>
-            </ChoiceButton>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {form.frequency === "WEEKLY" && (
-            <GlassSelect
-              ariaLabel="Day of the week"
-              value={form.dayOfWeek}
-              onChange={(value) => update({ dayOfWeek: Number(value) })}
-              options={WEEKDAYS.map((day, index) => ({
-                value: index,
-                label: day,
-              }))}
-            />
-          )}
-          {form.frequency === "MONTHLY" && (
-            <GlassSelect
-              ariaLabel="Day of the month"
-              value={form.dayOfMonth}
-              onChange={(value) => update({ dayOfMonth: Number(value) })}
-              options={Array.from({ length: 28 }, (_, i) => ({
-                value: i + 1,
-                label: `Day ${i + 1}`,
-              }))}
-            />
-          )}
-          <input
-            type="time"
-            aria-label="Time"
-            value={form.time}
-            onChange={(e) => update({ time: e.target.value || "09:00" })}
-            className={selectClass}
-          />
-        </div>
-        <p className="text-xs text-mute">{describeSchedule(form)}</p>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-xs font-bold">Send to</legend>
-        <div className="flex flex-wrap gap-2">
-          {connected.map((integration) => (
-            <label
-              key={integration.id}
-              className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
-                form.channels.includes(integration.id)
-                  ? "border-deep bg-deep text-white"
-                  : "border-line text-ink hover:border-deep/40"
-              }`}
-            >
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={form.channels.includes(integration.id)}
-                onChange={() => toggleChannel(integration.id)}
-              />
-              {integration.name}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-mute">
-          Want WhatsApp, Slack or Telegram?{" "}
-          <Link to="/integrations" className="font-semibold text-deep hover:underline">
-            Connect them in Integrations
-          </Link>
-          .
+      <header>
+        <p className="text-xs font-semibold text-mute">
+          Reminders
+          <span className="px-1">›</span>
+          {initial ? "Edit Reminder" : "Create Reminder"}
         </p>
-        {errors.channels && <span className="text-xs font-semibold text-danger">{errors.channels}</span>}
-      </fieldset>
+
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+          {initial ? "Edit Reminder" : "Create Reminder"}
+        </h1>
+
+        <p className="text-sm text-mute">
+          Choose who to remind and when reminders should run.
+        </p>
+      </header>
+
+      {/* Schedule */}
+
+      <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <CalendarDays size={18} className="text-deep" />
+
+          <h2 className="font-extrabold text-ink">Reminder Schedule</h2>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+          {/* Frequency */}
+
+          <div>
+            <label className="mb-2 block text-xs font-bold text-ink">
+              Frequency
+            </label>
+
+            <div className="grid grid-cols-3 gap-2">
+              {FREQUENCIES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setFrequency(option.value)}
+                  aria-pressed={frequency === option.value}
+                  className={`rounded-lg border px-2 py-2.5 text-sm font-bold transition ${
+                    frequency === option.value
+                      ? "border-deep bg-deep text-white"
+                      : "border-line bg-white text-ink hover:border-deep/40"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Time */}
+
+          <div>
+            <label
+              htmlFor="reminder-time"
+              className="mb-2 block text-xs font-bold text-ink"
+            >
+              Time
+            </label>
+
+            <div className="flex h-[42px] items-center gap-2 rounded-lg border border-line px-3">
+              <Clock3 size={16} className="text-mute" />
+
+              <input
+                id="reminder-time"
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Remind Others */}
+
+      <ReminderPanel
+        title="Remind Others"
+        description="Send reminders to people who currently owe you money."
+        icon={Send}
+        enabled={remindOthersEnabled}
+        onEnabledChange={setRemindOthersEnabled}
+        people={peopleWhoOweMe}
+        selectedIds={othersSelected}
+        onSelectionChange={setOthersSelected}
+        label="Select people to remind"
+      />
+
+      {errors.others && (
+        <p className="-mt-3 text-xs font-semibold text-danger">
+          {errors.others}
+        </p>
+      )}
+
+      {/* Remind Me */}
+
+      <ReminderPanel
+        title="Remind Me"
+        description="Get reminders about people you currently owe money to."
+        icon={Bell}
+        enabled={remindMeEnabled}
+        onEnabledChange={setRemindMeEnabled}
+        people={peopleIOwe}
+        selectedIds={meSelected}
+        onSelectionChange={setMeSelected}
+        label="Select people whose balances you want to remember"
+      />
+
+      {errors.me && (
+        <p className="-mt-3 text-xs font-semibold text-danger">{errors.me}</p>
+      )}
+
+      {/* General Error */}
 
       {errors.form && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">{errors.form}</p>
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">
+          {errors.form}
+        </p>
       )}
 
-      <div className="flex justify-end gap-2">
+      {/* Actions */}
+
+      <div className="flex justify-end gap-2 pb-2">
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" loading={saving}>
-          {isEditing ? "Save changes" : "Create reminder"}
+
+        <Button type="submit" loading={saving} disabled={saving}>
+          <Check size={16} />
+          {initial ? "Save Changes" : "Create Reminder"}
         </Button>
       </div>
     </form>

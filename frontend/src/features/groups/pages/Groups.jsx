@@ -34,10 +34,11 @@ export default function Groups() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Your groups</h1>
-          <p className="text-sm text-mute">Groups you belong to</p>
+      <div className="page-heading page-heading--groups flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="page-heading__copy">
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Your groups
+          </h1>
         </div>
         <Button onClick={() => setCreateOpen(true)}>+ New group</Button>
       </div>

@@ -178,12 +178,9 @@ export default function SettlementsOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="page-heading page-heading--settlements">
         <h1 className="text-2xl font-extrabold tracking-tight">Settlements</h1>
 
-        <p className="text-sm text-mute">
-          What you owe and are owed by each person, across all your groups.
-        </p>
       </div>
 
       {error && (

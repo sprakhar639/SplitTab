@@ -41,17 +41,17 @@ const slides = [
 
 const features = [
   {
-    icon: "♧",
+    icon: "groups",
     title: "Groups",
     description: "Create and manage groups.",
   },
   {
-    icon: "▤",
+    icon: "expenses",
     title: "Expenses",
     description: "Add and split expenses.",
   },
   {
-    icon: "↗",
+    icon: "settlements",
     title: "Settlements",
     description: "Know who owes whom.",
   },
@@ -113,8 +113,30 @@ export default function AuthVisual({ variant = "login" }) {
         <div className="feature-list">
           {features.map((feature) => (
             <div className="feature-item" key={feature.title}>
-              <div className="feature-icon cursor-default select-none">
-                {feature.icon}
+              <div
+                className="feature-icon cursor-default select-none"
+                aria-hidden="true"
+              >
+                {feature.icon === "groups" && (
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H7.6A3.6 3.6 0 0 0 4 18.6V20" />
+                    <circle cx="10" cy="7.5" r="3.5" />
+                    <path d="M16 4.3a3.5 3.5 0 0 1 0 6.8M18 14.8a3.6 3.6 0 0 1 2 3.2V20" />
+                  </svg>
+                )}
+                {feature.icon === "expenses" && (
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 3.5h14v17H5z" />
+                    <path d="M8 8h8M8 12h8M8 16h5" />
+                    <path d="M8 3.5v-1M16 3.5v-1" />
+                  </svg>
+                )}
+                {feature.icon === "settlements" && (
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9" />
+                    <path d="M5 12v7h7" />
+                  </svg>
+                )}
               </div>
 
               <div>

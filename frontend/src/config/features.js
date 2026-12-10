@@ -69,7 +69,7 @@ export const FEATURES = {
     needs: ["POST /assistant/chat"],
   },
   reminders: {
-    ready: false,
+    ready: true,
     title: "Reminders",
     description: "Nudges, recurring expenses and spending reports on a schedule.",
     highlights: [

@@ -238,7 +238,6 @@ export default function Expenses() {
       {/* Page heading */}
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight">Expenses</h1>
-        <p className="text-sm text-mute">Every expense across your groups</p>
       </div>
 
       {/* Filters */}

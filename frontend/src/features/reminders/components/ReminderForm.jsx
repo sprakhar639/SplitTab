@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  ArrowLeft,
   Bell,
   CalendarDays,
   Check,
@@ -19,8 +20,11 @@ const FREQUENCIES = [
   { value: "MONTHLY", label: "Monthly" },
 ];
 
-// Searchable multi-select component.
-function PersonPicker({ people, selectedIds, onChange, label }) {
+// ============================================
+// SEARCHABLE PEOPLE SELECTOR
+// ============================================
+
+function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(true);
 
@@ -81,14 +85,13 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
             onFocus={() => setOpen(true)}
             placeholder="Search by name or email..."
             className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mute"
-            aria-label="Search people by name or email"
           />
 
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            aria-label="Toggle people list"
             className="text-mute"
+            aria-label="Toggle people list"
           >
             <ChevronDown
               size={17}
@@ -100,7 +103,7 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
         {/* People List */}
 
         {open && (
-          <div className="max-h-60 overflow-y-auto">
+          <div className="max-h-64 overflow-y-auto">
             {/* Select All */}
 
             <label className="flex cursor-pointer items-center gap-3 border-b border-line bg-mint/20 px-3 py-2.5 text-sm font-bold hover:bg-mint/30">
@@ -114,8 +117,7 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
               <span>Select All</span>
 
               <span className="text-xs font-normal text-mute">
-                ({filteredPeople.length}{" "}
-                {filteredPeople.length === 1 ? "person" : "people"})
+                ({filteredPeople.length} people)
               </span>
             </label>
 
@@ -124,7 +126,6 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
             {filteredPeople.length > 0 ? (
               filteredPeople.map((person) => {
                 const id = String(person.id);
-
                 const checked = selectedIds.includes(id);
 
                 return (
@@ -151,14 +152,14 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
                       </span>
                     </span>
 
-                    <span className="whitespace-nowrap rounded-full bg-mint/30 px-2.5 py-1 text-[11px] font-bold text-deep">
+                    <span className="whitespace-nowrap rounded-full bg-mint/30 px-2 py-1 text-[10px] font-bold text-deep">
                       {formatCurrency(person.amount)}
                     </span>
                   </label>
                 );
               })
             ) : (
-              <p className="px-3 py-5 text-center text-xs text-mute">
+              <p className="px-3 py-8 text-center text-xs text-mute">
                 No matching people found.
               </p>
             )}
@@ -173,7 +174,10 @@ function PersonPicker({ people, selectedIds, onChange, label }) {
   );
 }
 
-// Reusable reminder section.
+// ============================================
+// REMINDER PANEL
+// ============================================
+
 function ReminderPanel({
   title,
   description,
@@ -186,16 +190,16 @@ function ReminderPanel({
   label,
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-line bg-white">
+    <section className="h-full overflow-hidden rounded-xl border border-line bg-white">
       {/* Header */}
 
       <div className="flex items-center justify-between gap-3 bg-mint/25 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-lg bg-white text-deep">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-deep">
             <Icon size={19} />
           </span>
 
-          <div>
+          <div className="min-w-0">
             <h2 className="font-extrabold text-ink">{title}</h2>
 
             <p className="text-xs text-mute">{description}</p>
@@ -223,7 +227,7 @@ function ReminderPanel({
 
       {/* Body */}
 
-      <div className={`p-4 ${enabled ? "" : "opacity-50"}`}>
+      <div className="p-4">
         {enabled ? (
           <PersonPicker
             people={people}
@@ -232,14 +236,17 @@ function ReminderPanel({
             label={label}
           />
         ) : (
-          <p className="text-sm text-mute">This reminder is turned off.</p>
+          <p className="py-4 text-sm text-mute">This reminder is turned off.</p>
         )}
       </div>
     </section>
   );
 }
 
-// Main reminder form.
+// ============================================
+// MAIN REMINDER FORM
+// ============================================
+
 export default function ReminderForm({
   initial,
   peopleWhoOweMe = [],
@@ -270,6 +277,10 @@ export default function ReminderForm({
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
+  // ==========================================
+  // FORM SUBMISSION
+  // ==========================================
+
   async function submit(event) {
     event.preventDefault();
 
@@ -289,7 +300,7 @@ export default function ReminderForm({
 
     setErrors(nextErrors);
 
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length > 0) return;
 
     const payload = {
       type: "SETTLE_UP",
@@ -297,6 +308,7 @@ export default function ReminderForm({
       frequency,
       dayOfWeek: initial?.dayOfWeek ?? 1,
       dayOfMonth: initial?.dayOfMonth ?? 1,
+
       time,
 
       channels: ["email"],
@@ -324,22 +336,33 @@ export default function ReminderForm({
     }
   }
 
+  // ==========================================
+  // RENDER
+  // ==========================================
+
   return (
     <form
       onSubmit={submit}
-      className="mx-auto flex w-full max-w-5xl flex-col gap-5"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
       noValidate
     >
-      {/* Header */}
+      {/* Page Header */}
 
       <header>
-        <p className="text-xs font-semibold text-mute">
-          Reminders
-          <span className="px-1">›</span>
-          {initial ? "Edit Reminder" : "Create Reminder"}
-        </p>
+        <div className="mb-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-2 text-xs font-semibold text-mute transition hover:text-deep"
+          >
+            <ArrowLeft size={15} />
+            Reminders
+            <span>›</span>
+            {initial ? "Edit Reminder" : "Create Reminder"}
+          </button>
+        </div>
 
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
           {initial ? "Edit Reminder" : "Create Reminder"}
         </h1>
 
@@ -348,16 +371,18 @@ export default function ReminderForm({
         </p>
       </header>
 
-      {/* Schedule */}
+      {/* ================================== */}
+      {/* REMINDER SCHEDULE */}
+      {/* ================================== */}
 
       <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
         <div className="mb-4 flex items-center gap-2">
-          <CalendarDays size={18} className="text-deep" />
+          <CalendarDays size={19} className="text-deep" />
 
           <h2 className="font-extrabold text-ink">Reminder Schedule</h2>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+        <div className="grid gap-5 md:grid-cols-[1fr_220px]">
           {/* Frequency */}
 
           <div>
@@ -409,43 +434,55 @@ export default function ReminderForm({
         </div>
       </section>
 
-      {/* Remind Others */}
+      {/* ================================== */}
+      {/* SIDE-BY-SIDE REMINDER PANELS */}
+      {/* ================================== */}
 
-      <ReminderPanel
-        title="Remind Others"
-        description="Send reminders to people who currently owe you money."
-        icon={Send}
-        enabled={remindOthersEnabled}
-        onEnabledChange={setRemindOthersEnabled}
-        people={peopleWhoOweMe}
-        selectedIds={othersSelected}
-        onSelectionChange={setOthersSelected}
-        label="Select people to remind"
-      />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        {/* REMIND OTHERS */}
 
-      {errors.others && (
-        <p className="-mt-3 text-xs font-semibold text-danger">
-          {errors.others}
-        </p>
-      )}
+        <div className="min-w-0">
+          <ReminderPanel
+            title="Remind Others"
+            description="Send reminders to people who currently owe you money."
+            icon={Send}
+            enabled={remindOthersEnabled}
+            onEnabledChange={setRemindOthersEnabled}
+            people={peopleWhoOweMe}
+            selectedIds={othersSelected}
+            onSelectionChange={setOthersSelected}
+            label="Select people to remind"
+          />
 
-      {/* Remind Me */}
+          {errors.others && (
+            <p className="mt-2 text-xs font-semibold text-danger">
+              {errors.others}
+            </p>
+          )}
+        </div>
 
-      <ReminderPanel
-        title="Remind Me"
-        description="Get reminders about people you currently owe money to."
-        icon={Bell}
-        enabled={remindMeEnabled}
-        onEnabledChange={setRemindMeEnabled}
-        people={peopleIOwe}
-        selectedIds={meSelected}
-        onSelectionChange={setMeSelected}
-        label="Select people whose balances you want to remember"
-      />
+        {/* REMIND ME */}
 
-      {errors.me && (
-        <p className="-mt-3 text-xs font-semibold text-danger">{errors.me}</p>
-      )}
+        <div className="min-w-0">
+          <ReminderPanel
+            title="Remind Me"
+            description="Get reminders about people you currently owe money to."
+            icon={Bell}
+            enabled={remindMeEnabled}
+            onEnabledChange={setRemindMeEnabled}
+            people={peopleIOwe}
+            selectedIds={meSelected}
+            onSelectionChange={setMeSelected}
+            label="Select people whose balances you owe"
+          />
+
+          {errors.me && (
+            <p className="mt-2 text-xs font-semibold text-danger">
+              {errors.me}
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* General Error */}
 
@@ -455,15 +492,18 @@ export default function ReminderForm({
         </p>
       )}
 
-      {/* Actions */}
+      {/* ================================== */}
+      {/* FOOTER ACTIONS */}
+      {/* ================================== */}
 
-      <div className="flex justify-end gap-2 pb-2">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4 pb-3">
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
 
         <Button type="submit" loading={saving} disabled={saving}>
           <Check size={16} />
+
           {initial ? "Save Changes" : "Create Reminder"}
         </Button>
       </div>

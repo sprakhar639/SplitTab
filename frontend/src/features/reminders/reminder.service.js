@@ -1,8 +1,8 @@
 import { mockReminders } from "../../services/mockData";
 
-// ============================================
+// ==========================================
 // REMINDER TYPES
-// ============================================
+// ==========================================
 
 export const REMINDER_TYPES = [
   {
@@ -10,12 +10,31 @@ export const REMINDER_TYPES = [
     label: "Settle-up Nudge",
     description:
       "Remind yourself about people you owe and notify people who owe you.",
+    available: true,
     defaults: {
       frequency: "WEEKLY",
       dayOfWeek: 1,
     },
   },
+  {
+    value: "RECURRING_EXPENSE",
+    label: "Recurring Expense",
+    description:
+      "Get reminders about upcoming recurring bills and shared expenses.",
+    available: false,
+  },
+  {
+    value: "SPENDING_REPORT",
+    label: "Spending Report",
+    description:
+      "Receive periodic summaries of your group spending and expenses.",
+    available: false,
+  },
 ];
+
+// ==========================================
+// WEEKDAYS
+// ==========================================
 
 export const WEEKDAYS = [
   "Sunday",
@@ -27,24 +46,21 @@ export const WEEKDAYS = [
   "Saturday",
 ];
 
-// ============================================
+// ==========================================
 // TIME UTILITIES
-// ============================================
+// ==========================================
 
 function formatTime(time = "09:00") {
   const [hours, minutes] = time.split(":").map(Number);
 
   const suffix = hours >= 12 ? "PM" : "AM";
 
-  return `${hours % 12 || 12}:${String(minutes).padStart(
-    2,
-    "0"
-  )} ${suffix}`;
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${suffix}`;
 }
 
-// ============================================
-// DESCRIBE REMINDER SCHEDULE
-// ============================================
+// ==========================================
+// DESCRIBE SCHEDULE
+// ==========================================
 
 export function describeSchedule({
   frequency = "DAILY",
@@ -67,18 +83,13 @@ export function describeSchedule({
   return `Every day at ${formatTime(time)}`;
 }
 
-// ============================================
-// CALCULATE NEXT REMINDER EXECUTION
-// ============================================
+// ==========================================
+// NEXT REMINDER EXECUTION
+// ==========================================
 
 export function nextRun(
-  {
-    frequency = "DAILY",
-    dayOfWeek = 1,
-    dayOfMonth = 1,
-    time = "09:00",
-  } = {},
-  from = new Date()
+  { frequency = "DAILY", dayOfWeek = 1, dayOfMonth = 1, time = "09:00" } = {},
+  from = new Date(),
 ) {
   const [hours, minutes] = time.split(":").map(Number);
 
@@ -104,8 +115,7 @@ export function nextRun(
   } else if (frequency === "WEEKLY") {
     const day = Math.min(6, Math.max(0, dayOfWeek));
 
-    const difference =
-      (day - next.getDay() + 7) % 7;
+    const difference = (day - next.getDay() + 7) % 7;
 
     next.setDate(next.getDate() + difference);
 
@@ -126,9 +136,9 @@ export function nextRun(
   return next;
 }
 
-// ============================================
+// ==========================================
 // DESCRIBE REMINDER
-// ============================================
+// ==========================================
 
 export function describeReminder(reminder) {
   if (reminder.type !== "SETTLE_UP") {
@@ -145,11 +155,7 @@ export function describeReminder(reminder) {
     directions.push("Remind me about people I owe");
   }
 
-  // Backward compatibility with older reminders.
-  if (
-    !reminder.remindOthersEnabled &&
-    !reminder.remindMeEnabled
-  ) {
+  if (!reminder.remindOthersEnabled && !reminder.remindMeEnabled) {
     if (reminder.direction === "I_OWE") {
       directions.push("Remind me about people I owe");
     } else if (reminder.direction === "OWED_TO_ME") {
@@ -157,22 +163,20 @@ export function describeReminder(reminder) {
     }
   }
 
-  return directions.length
-    ? directions.join(" and ")
-    : "Settle-up reminder";
+  return directions.length ? directions.join(" and ") : "Settle-up reminder";
 }
 
-// ============================================
+// ==========================================
 // GET REMINDERS
-// ============================================
+// ==========================================
 
 export function getReminders() {
   return mockReminders.list();
 }
 
-// ============================================
+// ==========================================
 // CREATE REMINDER
-// ============================================
+// ==========================================
 
 export function createReminder(reminder) {
   return mockReminders.create({
@@ -183,17 +187,17 @@ export function createReminder(reminder) {
   });
 }
 
-// ============================================
+// ==========================================
 // UPDATE REMINDER
-// ============================================
+// ==========================================
 
 export function updateReminder(id, changes) {
   return mockReminders.update(id, changes);
 }
 
-// ============================================
+// ==========================================
 // DELETE REMINDER
-// ============================================
+// ==========================================
 
 export function deleteReminder(id) {
   return mockReminders.remove(id);

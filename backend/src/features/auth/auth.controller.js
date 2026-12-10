@@ -22,7 +22,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
   httpOnly: true,
   secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
+  sameSite: "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 };
@@ -30,7 +30,7 @@ const cookieOptions = {
 const googleCsrfCookieOptions = {
   httpOnly: true,
   secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
+  sameSite: "lax",
   maxAge: 10 * 60 * 1000,
   path: "/",
 };
@@ -149,7 +149,7 @@ async function userLogout(req, res, next) {
     res.clearCookie("sessionId", {
       httpOnly: true,
       secure: isProduction,
-      sameSite: isProduction ? "none" : "lax",
+      sameSite: "lax",
       path: "/",
     });
 

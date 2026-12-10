@@ -35,15 +35,21 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      {/* Keep the greeting clear of the floating mobile profile avatar.
+          The action moves to its own row on phones and returns inline on desktop. */}
+      <header className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 max-w-[calc(100%-3.25rem)] sm:max-w-none">
           <h1 className="text-2xl font-extrabold tracking-tight">
             {firstName ? `Hi, ${firstName}` : "Welcome back"}
           </h1>
-          <p className="text-sm text-mute">Here's what's happening across your groups.</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>+ New group</Button>
-      </div>
+        <Button
+          onClick={() => setCreateOpen(true)}
+          className="w-auto self-start"
+        >
+          + New group
+        </Button>
+      </header>
 
       {loading ? (
         <Loader label="Loading your groups…" />
@@ -58,20 +64,27 @@ export default function Dashboard() {
               <p className="text-xs font-bold tracking-wider text-mute uppercase">
                 Groups you're in
               </p>
-              <p className="text-3xl font-extrabold tabular-nums">{groups.length}</p>
+              <p className="text-3xl font-extrabold tabular-nums">
+                {groups.length}
+              </p>
             </div>
             <div className="rounded-xl border border-line bg-white p-5">
               <p className="text-xs font-bold tracking-wider text-mute uppercase">
                 Groups you own
               </p>
-              <p className="text-3xl font-extrabold tabular-nums">{createdCount}</p>
+              <p className="text-3xl font-extrabold tabular-nums">
+                {createdCount}
+              </p>
             </div>
           </div>
 
           <section className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between">
               <h2 className="text-lg font-extrabold">Recent groups</h2>
-              <Link to="/groups" className="text-sm font-semibold text-deep hover:underline">
+              <Link
+                to="/groups"
+                className="text-sm font-semibold text-deep hover:underline"
+              >
                 View all
               </Link>
             </div>
@@ -79,13 +92,18 @@ export default function Dashboard() {
             {recent.length === 0 ? (
               <div className="rounded-xl border-2 border-dashed border-line p-8 text-center">
                 <p className="text-sm text-mute">
-                  You're not in any groups yet. Create one for your next trip or flat.
+                  You're not in any groups yet. Create one for your next trip or
+                  flat.
                 </p>
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {recent.map((group) => (
-                  <GroupCard key={group.id} group={group} myId={user?.id ?? null} />
+                  <GroupCard
+                    key={group.id}
+                    group={group}
+                    myId={user?.id ?? null}
+                  />
                 ))}
               </div>
             )}

@@ -55,13 +55,14 @@ export default function Navbar({ collapsed, onToggle }) {
   return (
     <aside
       className="
-        z-40 flex h-dvh min-h-0 flex-col
-        overflow-visible
-        border-r border-white/[0.06]
-        bg-[#082F26] px-3 py-4 text-white
-        md:sticky md:top-0
-        transition-all duration-300 ease-in-out
-      "
+    hidden md:flex
+    z-40 h-dvh min-h-0 flex-col
+    overflow-visible
+    border-r border-white/[0.06]
+    bg-[#082F26] px-3 py-4 text-white
+    sticky top-0
+    transition-all duration-300 ease-in-out
+  "
     >
       {/* LOGO - CLICK TO EXPAND / COLLAPSE */}
       <button

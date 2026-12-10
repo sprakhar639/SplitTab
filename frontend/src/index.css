@@ -521,3 +521,58 @@ main section::-webkit-scrollbar-thumb:hover {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* =========================================================
+   MOBILE PAGE HEADERS
+   Reserve the top-right avatar's footprint so page content
+   never renders underneath it on narrow screens.
+========================================================= */
+
+@media (max-width: 767px) {
+  .app-shell main .page-heading {
+    position: relative;
+    min-width: 0;
+    padding-right: 58px;
+  }
+
+  .app-shell main .page-heading__copy {
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .app-shell main .page-heading--groups {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .app-shell main .page-heading--groups > button,
+  .app-shell main .page-heading--groups > a {
+    align-self: flex-start;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .app-shell main .page-heading--settlements h1 {
+    max-width: 100%;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell main .page-heading--settlements p {
+    max-width: 100%;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-shell main .page-heading {
+    padding-right: 54px;
+  }
+
+  .app-shell main .page-heading--groups > button,
+  .app-shell main .page-heading--groups > a {
+    min-height: 40px;
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SplitTab</string>
+    <string name="title_activity_main">SplitTab</string>
+    <string name="package_name">com.splittab.app</string>
+    <string name="custom_url_scheme">com.splittab.app</string>
+</resources>

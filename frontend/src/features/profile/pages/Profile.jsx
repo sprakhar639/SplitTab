@@ -9,26 +9,15 @@ import { changePassword, updateProfile } from "../profile.service";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
-const glassCard = `
-  relative isolate flex flex-col gap-4
-  overflow-hidden rounded-2xl
-  border border-white/90
-  bg-white/65 p-3 sm:p-4
-  shadow-[0_15px_45px_rgba(20,65,47,0.07)]
-  backdrop-blur-2xl
-  transition-all duration-300
-  hover:border-white
-  hover:bg-white/75
-  hover:shadow-[0_20px_55px_rgba(20,65,47,0.11)]
-`;
+const card = "st-card flex flex-col gap-4 p-5 sm:p-6";
 
 function Notice({ children }) {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 text-sm font-medium text-emerald-800 cursor-default"
+      className="flex cursor-default items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 text-sm font-medium text-emerald-800"
     >
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-700 text-xs text-white cursor-default">
+      <span className="flex size-5 items-center justify-center rounded-full bg-emerald-700 text-xs text-white">
         ✓
       </span>
       {children}
@@ -36,15 +25,36 @@ function Notice({ children }) {
   );
 }
 
-function CardHeading({ children }) {
+function CardHeading({ title, subtitle }) {
   return (
-    <div className="relative">
-      <h2 className="cursor-default select-none text-lg font-bold tracking-tight text-[#16382B]">
-        {children}
+    <div className="border-b border-line pb-3">
+      <h2 className="cursor-default select-none text-base font-extrabold tracking-tight text-ink">
+        {title}
       </h2>
-
-      <div className="mt-3 h-px bg-gradient-to-r from-[#397C5B]/30 via-[#DCE8DF] to-transparent" />
+      <p className="mt-0.5 cursor-default text-[13px] text-mute">{subtitle}</p>
     </div>
+  );
+}
+
+function FormFooter({ children }) {
+  return (
+    <div className="mt-auto flex justify-end border-t border-line pt-4">
+      {children}
+    </div>
+  );
+}
+
+function FormMessages({ errors, notice }) {
+  return (
+    <>
+      {errors.form && (
+        <p className="cursor-default rounded-xl border border-red-200 bg-red-50/80 px-3 py-2 text-sm font-medium text-danger">
+          {errors.form}
+        </p>
+      )}
+
+      {notice && <Notice>{notice}</Notice>}
+    </>
   );
 }
 
@@ -139,13 +149,13 @@ function DetailsForm({ user, onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={glassCard}>
-      {/* GLASS REFLECTION */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-white/90 via-white/30 to-[#DCECE1]/35" />
+    <form onSubmit={handleSubmit} noValidate className={card}>
+      <CardHeading
+        title="Personal details"
+        subtitle="How you appear to the people in your groups."
+      />
 
-      <CardHeading>Personal details</CardHeading>
-
-      <div className="relative flex flex-col gap-3">
+      <div className="flex flex-col gap-3.5">
         <Input
           id="profile-name"
           name="name"
@@ -181,28 +191,13 @@ function DetailsForm({ user, onSaved }) {
         />
       </div>
 
-      {errors.form && (
-        <p className="relative cursor-default rounded-xl border border-red-200 bg-red-50/80 px-3 py-2 text-sm font-medium text-danger">
-          {errors.form}
-        </p>
-      )}
+      <FormMessages errors={errors} notice={notice} />
 
-      {notice && (
-        <div className="relative">
-          <Notice>{notice}</Notice>
-        </div>
-      )}
-
-      <div className="relative mt-1 flex justify-end border-t border-[#DCE8DF]/80 pt-3">
-        <Button
-          type="submit"
-          loading={saving}
-          disabled={!changed || saving}
-          className="self-start cursor-pointer disabled:cursor-not-allowed"
-        >
+      <FormFooter>
+        <Button type="submit" loading={saving} disabled={!changed || saving}>
           Save changes
         </Button>
-      </div>
+      </FormFooter>
     </form>
   );
 }
@@ -278,13 +273,13 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={glassCard}>
-      {/* GLASS REFLECTION */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-white/90 via-white/30 to-[#DCECE1]/35" />
+    <form onSubmit={handleSubmit} noValidate className={card}>
+      <CardHeading
+        title="Password"
+        subtitle="Use at least 8 characters you don't use anywhere else."
+      />
 
-      <CardHeading>Password</CardHeading>
-
-      <div className="relative flex flex-col gap-3.5">
+      <div className="flex flex-col gap-3.5">
         <Input
           id="current-password"
           name="currentPassword"
@@ -322,71 +317,158 @@ function PasswordForm() {
         />
       </div>
 
-      {errors.form && (
-        <p className="relative cursor-default rounded-xl border border-red-200 bg-red-50/80 px-3 py-2 text-sm font-medium text-danger">
-          {errors.form}
-        </p>
-      )}
+      <FormMessages errors={errors} notice={notice} />
 
-      {notice && (
-        <div className="relative">
-          <Notice>{notice}</Notice>
-        </div>
-      )}
-
-      <div className="relative mt-1 flex justify-end border-t border-[#DCE8DF]/80 pt-3">
-        <Button
-          type="submit"
-          loading={saving}
-          disabled={saving}
-          className="self-start cursor-pointer disabled:cursor-not-allowed"
-        >
+      <FormFooter>
+        <Button type="submit" loading={saving} disabled={saving}>
           Change password
         </Button>
-      </div>
+      </FormFooter>
     </form>
+  );
+}
+
+// Small icon button that copies `value` and briefly shows a tick.
+function CopyButton({ value, label }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable — ignore */
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      title={copied ? "Copied" : `Copy ${label}`}
+      aria-label={`Copy ${label}`}
+      className="inline-grid size-6 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-white/70 transition hover:bg-[#ffffff26] hover:text-white"
+    >
+      {copied ? (
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4 text-lime"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="9" y="9" width="11" height="11" rx="2.5" />
+          <path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5" />
+        </svg>
+      )}
+    </button>
   );
 }
 
 // PROFILE PAGE
 export default function Profile() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
+
+  const [signingOut, setSigningOut] = useState(false);
 
   const displayName = user.name || user.username || user.email;
 
+  async function handleLogout() {
+    setSigningOut(true);
+
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
-    <main className="relative isolate min-h-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#E9F0EA] via-[#F7F6F0] to-[#E6EEE8] p-2 sm:p-3 lg:p-4">
-      {/* BACKGROUND LIGHTING */}
-      <div className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[500px] w-[500px] rounded-full bg-white/80 blur-[110px]" />
+    <div className="flex flex-col gap-4">
+      {/* HERO */}
+      <header className="st-hero relative overflow-hidden p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/[0.06]" />
+        <div className="pointer-events-none absolute -bottom-24 right-40 size-56 rounded-full bg-lime/10 blur-2xl" />
 
-      <div className="pointer-events-none absolute -bottom-40 -left-32 -z-10 h-[500px] w-[500px] rounded-full bg-[#B9D8C4]/45 blur-[120px]" />
+        <div className="relative">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+            <span className="rounded-full bg-white/15 p-1 ring-1 ring-white/25">
+              <Avatar
+                name={displayName}
+                id={user.id}
+                size="size-16 sm:size-20"
+                text="text-xl sm:text-2xl"
+              />
+            </span>
 
-      <div className="pointer-events-none absolute right-1/3 top-1/3 -z-10 h-[350px] w-[350px] rounded-full bg-[#D4E8D9]/50 blur-[110px]" />
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {displayName}
+              </h1>
 
-      <div className="relative mx-auto flex max-w-[1500px] flex-col gap-3">
-        {/* PROFILE HEADER */}
-        <header className="flex items-center gap-4 rounded-2xl border border-white/80 bg-white/40 p-4 shadow-[0_8px_30px_rgba(20,65,47,0.04)] backdrop-blur-2xl sm:p-5">
-          <div className="cursor-default rounded-2xl border border-white/90 bg-white/75 p-1.5 shadow-[0_8px_25px_rgba(20,65,47,0.08)]">
-            <Avatar name={displayName} id={user.id} size="size-14" />
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                {user.username && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/25 py-0.5 pl-3 pr-1 font-semibold text-lime">
+                    @{user.username}
+                    <CopyButton value={user.username} label="username" />
+                  </span>
+                )}
+
+                {user.email && (
+                  <span className="inline-flex min-w-0 items-center gap-1 text-white/75">
+                    <span className="truncate">{user.email}</span>
+                    <CopyButton value={user.email} label="email" />
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
+        </div>
+      </header>
 
-          <div className="min-w-0">
-            <h1 className="cursor-default select-none truncate text-2xl font-extrabold tracking-tight text-[#12392B] sm:text-3xl">
-              {displayName}
-            </h1>
+      {/* FORMS */}
+      <section className="grid items-stretch gap-4 @3xl:grid-cols-2">
+        <DetailsForm user={user} onSaved={updateUser} />
+        <PasswordForm />
+      </section>
 
-            <p className="mt-1 cursor-default select-none truncate text-sm text-[#75877D]">
-              {user.email || "No email on file"}
-            </p>
-          </div>
-        </header>
+      {/* SESSION */}
+      <section className="st-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div>
+          <h2 className="text-base font-extrabold tracking-tight text-ink">
+            Sign out
+          </h2>
+          <p className="text-[13px] text-mute">
+            Log out of SplitTab on this device.
+          </p>
+        </div>
 
-        {/* PROFILE FORMS */}
-        <section className="grid items-start gap-4 xl:grid-cols-2">
-          <DetailsForm user={user} onSaved={updateUser} />
-          <PasswordForm />
-        </section>
-      </div>
-    </main>
+        <Button
+          variant="danger"
+          loading={signingOut}
+          onClick={handleLogout}
+          className="self-start sm:self-auto"
+        >
+          Log out
+        </Button>
+      </section>
+    </div>
   );
 }

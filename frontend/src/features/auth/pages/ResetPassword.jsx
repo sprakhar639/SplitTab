@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import AuthVisual from "../components/AuthVisual";
+import AuthBrand from "../components/AuthBrand";
+import AuthFooter from "../components/AuthFooter";
+import { AuthAlert, AuthField, AuthSubmit } from "../components/AuthField";
+import { ArrowRightIcon, LockIcon } from "../components/AuthIcons";
 import api from "../../../services/api";
-import "../styles/Auth.css";
+import "../styles/AuthScreen.css";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -14,9 +17,6 @@ export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,12 +26,6 @@ export default function ResetPassword() {
     password === confirmPassword;
 
   const isPasswordValid = password.length >= 8;
-
-  const isFormValid =
-    Boolean(token) &&
-    password.length >= 8 &&
-    confirmPassword.length >= 8 &&
-    password === confirmPassword;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -79,131 +73,89 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="auth-page">
-      <AuthVisual variant="login" />
+    <main className="as-screen as-login as-recovery">
+      <AuthBrand variant="login" />
 
-      <section className="auth-form-section">
-        <div className="auth-container">
-          <div className="auth-heading">
-            <span className="form-tag">ACCOUNT RECOVERY</span>
-
-            <h2>Reset Password</h2>
-
-            <p>Create a new password for your SplitTab account.</p>
-          </div>
-
-          {error && (
-            <p className="field-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          {!token ? (
-            <div>
-              <p className="field-error">
-                This reset link is invalid or incomplete.
-              </p>
-
-              <div className="auth-footer">
-                <Link to="/forgot-password">Request a new reset link</Link>
-              </div>
+      <section className="as-auth-form-section">
+        <div className="as-auth-container">
+          <div className="as-auth-body">
+            <div className="as-auth-heading">
+              <h2>Reset password</h2>
+              <p>Create a new password for your SplitTab account</p>
             </div>
-          ) : (
-            <>
-              <form onSubmit={handleSubmit} noValidate>
-                {/* New Password */}
-                <div className="auth-field">
-                  <label htmlFor="password">New Password</label>
 
-                  <div className="password-wrapper">
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        setError("");
-                      }}
-                      placeholder="Enter your new password"
-                      autoComplete="new-password"
-                      disabled={submitting}
-                    />
+            {!token ? (
+              <>
+                <AuthAlert>This reset link is invalid or incomplete.</AuthAlert>
+                <p className="as-auth-footer">
+                  <Link to="/forgot-password">Request a new reset link</Link>
+                </p>
+              </>
+            ) : (
+              <>
+                <form onSubmit={handleSubmit} noValidate>
+                  <AuthField
+                    id="password"
+                    name="password"
+                    type="password"
+                    label="New password"
+                    placeholder="New password"
+                    icon={LockIcon}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError("");
+                    }}
+                    error={
+                      password && !isPasswordValid
+                        ? "Password must be at least 8 characters."
+                        : ""
+                    }
+                    disabled={submitting}
+                    autoComplete="new-password"
+                  />
 
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      disabled={submitting}
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
+                  <AuthField
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    label="Confirm new password"
+                    placeholder="Confirm new password"
+                    icon={LockIcon}
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setError("");
+                    }}
+                    error={
+                      confirmPassword && !passwordsMatch
+                        ? "Passwords do not match."
+                        : ""
+                    }
+                    disabled={submitting}
+                    autoComplete="new-password"
+                  />
 
-                  {password.length > 0 && !isPasswordValid && (
-                    <span className="field-error">
-                      Password must be at least 8 characters.
-                    </span>
-                  )}
-                </div>
+                  <AuthAlert>{error}</AuthAlert>
 
-                {/* Confirm Password */}
-                <div className="auth-field">
-                  <label htmlFor="confirmPassword">Confirm New Password</label>
+                  <AuthSubmit
+                    loading={submitting}
+                    loadingText="Resetting password…"
+                  >
+                    Reset Password <ArrowRightIcon aria-hidden="true" />
+                  </AuthSubmit>
+                </form>
 
-                  <div className="password-wrapper">
-                    <input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      name="confirmPassword"
-                      value={confirmPassword}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        setError("");
-                      }}
-                      placeholder="Confirm your new password"
-                      autoComplete="new-password"
-                      disabled={submitting}
-                    />
-
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      disabled={submitting}
-                      aria-label={
-                        showConfirmPassword
-                          ? "Hide confirm password"
-                          : "Show confirm password"
-                      }
-                    >
-                      {showConfirmPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-
-                  {confirmPassword.length > 0 && !passwordsMatch && (
-                    <span className="field-error">Passwords do not match.</span>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  className="auth-submit"
-                  disabled={!isFormValid || submitting}
-                >
-                  {submitting ? "Resetting Password..." : <>Reset Password</>}
-                </button>
-              </form>
-
-              <div className="auth-footer">
-                Remembered your password? <Link to="/login">Back to Login</Link>
-              </div>
-            </>
-          )}
+                <p className="as-auth-footer">
+                  Remembered your password?{" "}
+                  <Link to="/login">Back to Log In</Link>
+                </p>
+              </>
+            )}
+          </div>
         </div>
+
+        <AuthFooter />
       </section>
     </main>
   );

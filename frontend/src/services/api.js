@@ -1,6 +1,7 @@
-const BASE_URL =
+const BASE_URL = (
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:3000/api" : "/api");
+  (import.meta.env.DEV ? "http://localhost:3000/api" : "")
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -10,6 +11,10 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = "GET", body } = {}) {
+  if (!BASE_URL) {
+    throw new ApiError("API URL is not configured.", 0);
+  }
+
   let response;
 
   try {
@@ -21,7 +26,7 @@ async function request(path, { method = "GET", body } = {}) {
     });
   } catch {
     throw new ApiError(
-      "Can't reach the server. Check that the backend is running on port 3000.",
+      "Unable to connect to the server. Please check your internet connection.",
       0,
     );
   }
@@ -29,7 +34,6 @@ async function request(path, { method = "GET", body } = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    // Let AuthContext drop the user when the Redis session has expired.
     if (response.status === 401) {
       window.dispatchEvent(new Event("auth:unauthorized"));
     }

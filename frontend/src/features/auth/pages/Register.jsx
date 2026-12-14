@@ -1,337 +1,311 @@
-import { useState } from "react";
-
+import { useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 
-import AuthVisual from "../components/AuthVisual";
-
 import { useAuth } from "../../../context/AuthContext";
-
-import "../styles/Auth.css";
+import AuthBrand from "../components/AuthBrand";
+import AuthFooter from "../components/AuthFooter";
+import AuthSocial from "../components/AuthSocial";
+import AuthTabs from "../components/AuthTabs";
+import {
+  AuthAlert,
+  AuthCheck,
+  AuthField,
+  AuthSubmit,
+} from "../components/AuthField";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  LockIcon,
+  MailIcon,
+  UserIcon,
+} from "../components/AuthIcons";
+import "../styles/AuthScreen.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+// Same rule the server enforces (8-128 characters); anything beyond that is
+// only advice, never a blocker.
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 128;
+
+function validateField(name, value) {
+  switch (name) {
+    case "name": {
+      const v = value.trim();
+      if (!v) return "Enter your full name.";
+      if (v.length < 2) return "Name must be at least 2 characters.";
+      return "";
+    }
+    case "email": {
+      const v = value.trim();
+      if (!v) return "Enter your email address.";
+      if (!EMAIL_REGEX.test(v))
+        return "Enter a valid email, like name@example.com.";
+      return "";
+    }
+    case "password":
+      if (!value) return "Create a password.";
+      if (value.length < MIN_PASSWORD) {
+        return `Password must be at least ${MIN_PASSWORD} characters.`;
+      }
+      if (value.length > MAX_PASSWORD) {
+        return `Password must be ${MAX_PASSWORD} characters or fewer.`;
+      }
+      return "";
+    default:
+      return "";
+  }
+}
+
+// Advisory strength meter based on length and character variety.
+function passwordStrength(password) {
+  if (!password) return { score: 0, label: "" };
+
+  let score = 0;
+  if (password.length >= MIN_PASSWORD) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+
+  if (password.length < MIN_PASSWORD) return { score: 1, label: "Too short" };
+
+  return {
+    score: Math.max(score, 1),
+    label: ["", "Weak", "Fair", "Good", "Strong"][score],
+  };
+}
 
 export default function Register() {
   const navigate = useNavigate();
-
   const { register } = useAuth();
   const { googleError } = useOutletContext();
 
   const [formData, setFormData] = useState({
     name: "",
-
-    username: "",
-
     email: "",
-
     password: "",
   });
-
+  const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const submittingRef = useRef(false);
 
-  const [serverError, setServerError] = useState("");
-
-  const [loading, setLoading] = useState(false);
-
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Handle input changes.
+  const strength = passwordStrength(formData.password);
+  const lengthOk = formData.password.length >= MIN_PASSWORD;
 
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
+    setFormData((prev) => ({ ...prev, [name]: value }));
 
-      [name]: value,
-    }));
-
+    // Clear the field's error as soon as it becomes valid; don't nag while typing.
     setErrors((prev) => ({
       ...prev,
-
-      [name]: "",
+      form: "",
+      [name]: prev[name] ? validateField(name, value) : "",
     }));
-
-    setServerError("");
   }
 
-  // Validate registration form.
+  function handleBlur(e) {
+    const { name, value } = e.target;
+
+    if (!value) return; // empty fields are reported on submit
+    setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
+  }
 
   function validate() {
-    const newErrors = {};
+    const next = {
+      name: validateField("name", formData.name),
+      email: validateField("email", formData.email),
+      password: validateField("password", formData.password),
+    };
 
-    const name = formData.name.trim();
-
-    const username = formData.username.trim();
-
-    const email = formData.email.trim();
-
-    if (!name) {
-      newErrors.name = "Name is required";
-    } else if (name.length < 2) {
-      newErrors.name = "Name must contain at least 2 characters";
+    if (!agreed) {
+      next.terms =
+        "Please accept the Terms of Service and Privacy Policy to continue.";
     }
 
-    if (!username) {
-      newErrors.username = "Username is required";
-    } else if (!USERNAME_REGEX.test(username)) {
-      newErrors.username =
-        "Username must contain 3-20 letters, numbers or underscores";
-    }
-
-    if (!email) {
-      newErrors.email = "Email is required";
-    } else if (!EMAIL_REGEX.test(email)) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 8) {
-      newErrors.password = "Password must contain at least 8 characters";
-    }
-
-    return newErrors;
+    return Object.fromEntries(Object.entries(next).filter(([, v]) => v));
   }
 
-  // Normal email/password registration.
-
+  // The server generates the username; the client never sends one.
   async function handleSubmit(e) {
     e.preventDefault();
 
-    const validationErrors = validate();
+    if (submittingRef.current) return;
 
+    const validationErrors = validate();
     setErrors(validationErrors);
 
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      document
+        .querySelector('.as-auth-container [aria-invalid="true"]')
+        ?.focus();
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
 
     try {
-      setLoading(true);
-
-      setServerError("");
-
       await register({
         name: formData.name.trim(),
-
-        username: formData.username.trim(),
-
         email: formData.email.trim(),
-
         password: formData.password,
       });
 
+      setDone(true);
+
       navigate("/dashboard", { replace: true });
     } catch (error) {
-      setServerError(error.message || "Registration failed");
+      setErrors({
+        form:
+          error.message || "We couldn't create your account. Please try again.",
+      });
     } finally {
-      setLoading(false);
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
   return (
-    <main className="auth-page">
-      <AuthVisual variant="register" />
+    <main className="as-screen as-register">
+      <AuthBrand variant="register" />
 
-      <section className="auth-form-section">
-        <div className="auth-container register-container">
-          <div className="auth-heading">
-            <span className="form-tag cursor-default select-none">
-              GET STARTED
-            </span>
+      <section className="as-auth-form-section">
+        <div className="as-auth-container">
+          <AuthTabs active="register" />
 
-            <h2 className="cursor-default select-none">Create your account</h2>
+          <div className="as-auth-body">
+            <div className="as-auth-heading">
+              <h2>Create your account</h2>
+              <p>Join SplitTab and start managing shared expenses.</p>
+            </div>
 
-            <p className="cursor-default select-none">
-              Start managing shared expenses with friends.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate autoComplete="off">
-            {/* Full Name */}
-
-            <div className="auth-field">
-              <label htmlFor="name" className="cursor-default select-none">
-                Full name
-              </label>
-
-              <input
+            <form onSubmit={handleSubmit} noValidate>
+              <AuthField
                 id="name"
-                type="text"
                 name="name"
+                label="Full name"
+                placeholder="Full name"
+                icon={UserIcon}
                 value={formData.name}
                 onChange={handleChange}
-                placeholder="Enter your full name"
+                onBlur={handleBlur}
+                error={errors.name}
+                disabled={submitting}
                 autoComplete="name"
-                className={`cursor-text select-text ${
-                  errors.name ? "input-error" : ""
-                }`}
               />
 
-              {errors.name && (
-                <span className="field-error cursor-default select-none">
-                  {errors.name}
-                </span>
-              )}
-            </div>
-
-            {/* Username */}
-
-            <div className="auth-field">
-              <label htmlFor="username" className="cursor-default select-none">
-                Username
-              </label>
-
-              <input
-                id="username"
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                placeholder="Choose a username"
-                autoComplete="off"
-                spellCheck="false"
-                className={`cursor-text select-text ${
-                  errors.username ? "input-error" : ""
-                }`}
-              />
-
-              {errors.username && (
-                <span className="field-error cursor-default select-none">
-                  {errors.username}
-                </span>
-              )}
-            </div>
-
-            {/* Email */}
-
-            <div className="auth-field">
-              <label htmlFor="email" className="cursor-default select-none">
-                Email address
-              </label>
-
-              <input
+              <AuthField
                 id="email"
-                type="email"
                 name="email"
+                type="email"
+                label="Email"
+                placeholder="Email"
+                icon={MailIcon}
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="you@gmail.com"
+                onBlur={handleBlur}
+                error={errors.email}
+                disabled={submitting}
                 autoComplete="email"
-                className={`cursor-text select-text ${
-                  errors.email ? "input-error" : ""
-                }`}
+                autoCapitalize="none"
+                spellCheck={false}
               />
 
-              {errors.email && (
-                <span className="field-error cursor-default select-none">
-                  {errors.email}
-                </span>
-              )}
-            </div>
-
-            {/* Password */}
-
-            <div className="auth-field">
-              <label htmlFor="password" className="cursor-default select-none">
-                Password
-              </label>
-
-              <div className="password-wrapper">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                  className={`cursor-text select-text ${
-                    errors.password ? "input-error" : ""
-                  }`}
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle cursor-pointer"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-
-              {errors.password && (
-                <span className="field-error cursor-default select-none">
-                  {errors.password}
-                </span>
-              )}
-            </div>
-
-            {/* Backend Error */}
-
-            {serverError && (
-              <p
-                className="field-error cursor-default select-none"
-                role="alert"
+              <AuthField
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                placeholder="Password"
+                icon={LockIcon}
+                value={formData.password}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                error={errors.password}
+                disabled={submitting}
+                autoComplete="new-password"
+                maxLength={MAX_PASSWORD}
+                describedBy="password-help"
               >
-                {serverError}
-              </p>
-            )}
+                <div id="password-help" className="as-password-help">
+                  <p data-ok={lengthOk}>
+                    <CheckIcon aria-hidden="true" />
+                    At least {MIN_PASSWORD} characters
+                  </p>
 
-            {/* Submit */}
+                  <div
+                    className="as-strength"
+                    data-score={strength.score}
+                    data-visible={Boolean(formData.password)}
+                  >
+                    <span aria-hidden="true" className="as-strength-bars">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="as-strength-label" aria-live="polite">
+                      {strength.label && `Strength: ${strength.label}`}
+                    </span>
+                  </div>
+                </div>
+              </AuthField>
 
-            <button
-              type="submit"
-              className="auth-submit cursor-pointer"
-              disabled={loading}
-            >
-              {loading ? "Creating account..." : "Create account"}
+              <AuthCheck
+                id="terms"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  setErrors((prev) => ({ ...prev, terms: "" }));
+                }}
+                error={errors.terms}
+                disabled={submitting}
+              >
+                I agree to the{" "}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener"
+                  className="as-auth-link"
+                >
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener"
+                  className="as-auth-link"
+                >
+                  Privacy Policy
+                </Link>
+              </AuthCheck>
 
-              {!loading && <span>→</span>}
-            </button>
-          </form>
+              <AuthAlert>{errors.form}</AuthAlert>
 
-          {/* Social Signup */}
+              <AuthSubmit
+                loading={submitting}
+                done={done}
+                loadingText="Creating account…"
+                doneText="Account created"
+              >
+                Create account <ArrowRightIcon aria-hidden="true" />
+              </AuthSubmit>
+            </form>
 
-          <div className="auth-divider cursor-default select-none">
-            <span />
-            or continue with
-            <span />
-          </div>
+            <AuthSocial label="or sign up with" googleError={googleError} />
 
-          <div className="social-buttons">
-            <div
-              id="google-signin-button"
-              aria-label="Google sign-in"
-              style={{
-                width: "40px",
-                minWidth: "40px",
-                height: "40px",
-                minHeight: "40px",
-                flex: "0 0 40px",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                overflow: "hidden",
-              }}
-            />
-          </div>
-
-          {googleError && (
-            <span className="field-error" role="alert">
-              {googleError}
-            </span>
-          )}
-
-          {/* Footer */}
-
-          <div className="auth-footer cursor-default select-none">
-            Already have an account?{" "}
-            <Link to="/login" className="cursor-pointer">
-              Login
-            </Link>
+            <p className="as-auth-footer">
+              Already have an account? <Link to="/login">Log In</Link>
+            </p>
           </div>
         </div>
+
+        <AuthFooter />
       </section>
     </main>
   );

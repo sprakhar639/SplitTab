@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -7,8 +7,23 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
-import AuthVisual from "../components/AuthVisual";
-import "../styles/Auth.css";
+import AuthBrand from "../components/AuthBrand";
+import AuthFooter from "../components/AuthFooter";
+import AuthSocial from "../components/AuthSocial";
+import AuthTabs from "../components/AuthTabs";
+import {
+  AuthAlert,
+  AuthCheck,
+  AuthField,
+  AuthSubmit,
+} from "../components/AuthField";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  LockIcon,
+  MailIcon,
+} from "../components/AuthIcons";
+import "../styles/AuthScreen.css";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -16,77 +31,64 @@ export default function Login() {
   const { login } = useAuth();
   const { googleError } = useOutletContext();
 
-  const [formData, setFormData] = useState({
-    identifier: "",
-    password: "",
-  });
-
+  const [formData, setFormData] = useState({ identifier: "", password: "" });
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-
   const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const submittingRef = useRef(false);
 
   const [successMessage, setSuccessMessage] = useState(
     location.state?.successMessage || location.state?.message || "",
   );
 
-  // Clear navigation state after displaying success message.
+  // Clear navigation state after displaying the success message.
   useEffect(() => {
-    if (!successMessage) return;
+    if (!successMessage) return undefined;
 
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: null,
     });
 
-    const timer = setTimeout(() => {
-      setSuccessMessage("");
-    }, 3000);
+    const timer = setTimeout(() => setSuccessMessage(""), 4000);
 
     return () => clearTimeout(timer);
   }, [successMessage, navigate, location.pathname, location.search]);
 
-  // Handle input changes.
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setErrors((prev) => ({
-      ...prev,
-      [name]: "",
-      form: "",
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: "", form: "" }));
   }
 
-  // Validate login form.
   function validate() {
-    const newErrors = {};
+    const next = {};
 
     if (!formData.identifier.trim()) {
-      newErrors.identifier = "Email or username is required";
+      next.identifier = "Enter your email or username.";
     }
 
     if (!formData.password) {
-      newErrors.password = "Password is required";
+      next.password = "Enter your password.";
     }
 
-    return newErrors;
+    return next;
   }
 
-  // Normal email/password login.
   async function handleSubmit(e) {
     e.preventDefault();
+
+    // Guard against double submits (Enter key + click, slow network).
+    if (submittingRef.current) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
 
     try {
@@ -95,152 +97,108 @@ export default function Login() {
         password: formData.password,
       });
 
-      navigate(location.state?.from ?? "/dashboard", {
-        replace: true,
-      });
+      setDone(true);
+
+      navigate(location.state?.from ?? "/dashboard", { replace: true });
     } catch (error) {
       setErrors({
-        form: error.message,
+        form: error.message || "We couldn't log you in. Please try again.",
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="auth-page">
-      <AuthVisual variant="login" />
+    <main className="as-screen as-login">
+      <AuthBrand variant="login" />
 
-      <section className="auth-form-section">
-        <div className="auth-container">
-          <div className="auth-heading">
-            <span className="form-tag">WELCOME BACK</span>
+      <section className="as-auth-form-section">
+        <div className="as-auth-container">
+          <AuthTabs active="login" />
 
-            <h2>Login to SplitTab</h2>
-
-            <p>Continue managing your shared expenses.</p>
-          </div>
-
-          {successMessage && (
-            <p className="form-success" role="status">
-              {successMessage}
-            </p>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="auth-field">
-              <label htmlFor="identifier">Email or username</label>
-
-              <input
-                id="identifier"
-                type="text"
-                name="identifier"
-                value={formData.identifier}
-                onChange={handleChange}
-                placeholder="you@gmail.com"
-                autoComplete="username"
-                className={errors.identifier ? "input-error" : ""}
-              />
-
-              {errors.identifier && (
-                <span className="field-error">{errors.identifier}</span>
-              )}
+          <div className="as-auth-body">
+            <div className="as-auth-heading">
+              <h2>
+                Welcome back <span aria-hidden="true">👋</span>
+              </h2>
+              <p>Log in to your SplitTab account</p>
             </div>
 
-            <div className="auth-field">
-              <label htmlFor="password">Password</label>
-
-              <div className="password-wrapper">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  className={errors.password ? "input-error" : ""}
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-
-              {errors.password && (
-                <span className="field-error">{errors.password}</span>
-              )}
-            </div>
-
-            <div className="login-options">
-              <label className="remember-option">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                />
-
-                <span>Remember me</span>
-              </label>
-
-              <Link to="/forgot-password">Forgot password?</Link>
-            </div>
-
-            {errors.form && (
-              <span className="field-error" role="alert">
-                {errors.form}
-              </span>
+            {successMessage && (
+              <p className="as-form-success" role="status">
+                <CheckIcon aria-hidden="true" />
+                <span>{successMessage}</span>
+              </p>
             )}
 
-            <button type="submit" className="auth-submit" disabled={submitting}>
-              {submitting ? (
-                "Logging in…"
-              ) : (
-                <>
-                  Login <span>→</span>
-                </>
-              )}
-            </button>
-          </form>
+            <form onSubmit={handleSubmit} noValidate>
+              <AuthField
+                id="identifier"
+                name="identifier"
+                label="Email or username"
+                placeholder="Email or username"
+                icon={MailIcon}
+                value={formData.identifier}
+                onChange={handleChange}
+                error={errors.identifier}
+                disabled={submitting}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
 
-          <div className="auth-divider">
-            <span />
-            or continue with
-            <span />
-          </div>
+              <AuthField
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                placeholder="Password"
+                icon={LockIcon}
+                value={formData.password}
+                onChange={handleChange}
+                error={errors.password}
+                disabled={submitting}
+                autoComplete="current-password"
+              />
 
-          <div className="social-buttons">
-            <div
-              id="google-signin-button"
-              aria-label="Google sign-in"
-              style={{
-                width: "40px",
-                minWidth: "40px",
-                height: "40px",
-                minHeight: "40px",
-                flex: "0 0 40px",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                overflow: "hidden",
-              }}
-            />
-          </div>
+              <div className="as-login-options">
+                <AuthCheck
+                  id="remember"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  disabled={submitting}
+                >
+                  Remember me
+                </AuthCheck>
 
-          {googleError && (
-            <span className="field-error" role="alert">
-              {googleError}
-            </span>
-          )}
+                <Link to="/forgot-password" className="as-auth-link">
+                  Forgot password?
+                </Link>
+              </div>
 
-          <div className="auth-footer">
-            New to SplitTab? <Link to="/register">Create account</Link>
+              <AuthAlert>{errors.form}</AuthAlert>
+
+              <AuthSubmit
+                loading={submitting}
+                done={done}
+                loadingText="Logging in…"
+                doneText="Logged in"
+              >
+                Log In <ArrowRightIcon aria-hidden="true" />
+              </AuthSubmit>
+            </form>
+
+            <AuthSocial label="or continue with" googleError={googleError} />
+
+            <p className="as-auth-footer">
+              New to SplitTab? <Link to="/register">Create an account</Link>
+            </p>
           </div>
         </div>
+
+        <AuthFooter />
       </section>
     </main>
   );

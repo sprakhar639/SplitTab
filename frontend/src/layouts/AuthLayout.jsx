@@ -5,7 +5,15 @@ import { useAuth } from "../context/AuthContext";
 import Loader from "../shared/components/Loader";
 
 const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
-const GOOGLE_BUTTON_SIZE = 40;
+const GOOGLE_BUTTON_SIZE = 60; // host covers the whole social circle
+
+// The visible circle sits under Google's invisible button, so mirror the
+// host's hover / focus state onto it.
+function setCircleState(className, on) {
+  document
+    .getElementById("google-signin-button")
+    ?.classList.toggle(className, on);
+}
 
 export default function AuthLayout() {
   const { user, googleLogin } = useAuth();
@@ -243,7 +251,12 @@ export default function AuthLayout() {
 
       <div
         ref={buttonHostRef}
-        aria-label="Google sign-in"
+        className="as-google-host"
+        title="Continue with Google"
+        onMouseEnter={() => setCircleState("as-hover", true)}
+        onMouseLeave={() => setCircleState("as-hover", false)}
+        onFocus={() => setCircleState("as-focus", true)}
+        onBlur={() => setCircleState("as-focus", false)}
         style={{
           position: "fixed",
           left: 0,

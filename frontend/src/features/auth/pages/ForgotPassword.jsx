@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import AuthVisual from "../components/AuthVisual";
+import AuthBrand from "../components/AuthBrand";
+import AuthFooter from "../components/AuthFooter";
+import { AuthAlert, AuthField, AuthSubmit } from "../components/AuthField";
+import { ArrowRightIcon, CheckIcon, MailIcon } from "../components/AuthIcons";
 import api from "../../../services/api";
-import "../styles/Auth.css";
+import "../styles/AuthScreen.css";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -58,74 +61,59 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main className="auth-page">
-      <AuthVisual variant="login" />
+    <main className="as-screen as-login as-recovery">
+      <AuthBrand variant="login" />
 
-      <section className="auth-form-section">
-        <div className="auth-container">
-          <div className="auth-heading">
-            <span className="form-tag">ACCOUNT RECOVERY</span>
+      <section className="as-auth-form-section">
+        <div className="as-auth-container">
+          <div className="as-auth-body">
+            <div className="as-auth-heading">
+              <h2>Forgot password?</h2>
+              <p>Enter your email and we’ll send you a reset link</p>
+            </div>
 
-            <h2>Forgot Password?</h2>
+            {success && (
+              <p className="as-form-success" role="status">
+                <CheckIcon aria-hidden="true" />
+                <span>{success}</span>
+              </p>
+            )}
 
-            <p>
-              Enter your registered email address. We'll send you a link to
-              reset your password.
-            </p>
-          </div>
-
-          {success && (
-            <p className="form-success" role="status">
-              {success}
-            </p>
-          )}
-
-          {error && (
-            <p className="field-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="auth-field">
-              <label htmlFor="email">Email Address</label>
-
-              <input
+            <form onSubmit={handleSubmit} noValidate>
+              <AuthField
                 id="email"
-                type="email"
                 name="email"
+                type="email"
+                label="Email address"
+                placeholder="Email address"
+                icon={MailIcon}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setError("");
                   setSuccess("");
                 }}
-                placeholder="you@gmail.com"
-                autoComplete="email"
-                className={error ? "input-error" : ""}
                 disabled={submitting}
+                autoComplete="email"
               />
-            </div>
 
-            <button
-              type="submit"
-              className="auth-submit"
-              disabled={submitting}
-            >
-              {submitting ? (
-                "Sending reset link..."
-              ) : (
-                <>
-                  Send Reset Link <span>→</span>
-                </>
-              )}
-            </button>
-          </form>
+              <AuthAlert>{error}</AuthAlert>
 
-          <div className="auth-footer">
-            Remember your password? <Link to="/login">Back to Login</Link>
+              <AuthSubmit
+                loading={submitting}
+                loadingText="Sending reset link…"
+              >
+                Send Reset Link <ArrowRightIcon aria-hidden="true" />
+              </AuthSubmit>
+            </form>
+
+            <p className="as-auth-footer">
+              Remember your password? <Link to="/login">Back to Log In</Link>
+            </p>
           </div>
         </div>
+
+        <AuthFooter />
       </section>
     </main>
   );

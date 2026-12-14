@@ -1,256 +1,145 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { PanelLeftClose, PanelLeftOpen, Repeat2 } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
 
 import { isFeatureReady } from "../../config/features";
-import { useAuth } from "../../context/AuthContext";
-import Avatar from "./Avatar";
+import { NAV_FOOTER, NAV_ITEMS } from "../../config/nav";
 import { ComingSoonBadge } from "./ComingSoon";
-import Icon from "./Icon";
+import Logo, { LogoMark } from "./Logo";
 
-const LINKS = [
-  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
-  { to: "/groups", label: "Groups", icon: "groups" },
-  {
-    to: "/expenses",
-    label: "Expenses",
-    icon: "expenses",
-    feature: "expenseHistory",
-  },
-  {
-    to: "/settlements",
-    label: "Settlements",
-    icon: "settlements",
-    feature: "peopleBalances",
-  },
-  {
-    to: "/munshi-ai",
-    label: "Munshi AI",
-    icon: "assistant",
-    feature: "assistant",
-  },
-  {
-    to: "/reminders",
-    label: "Reminders",
-    icon: "reminders",
-    feature: "reminders",
-  },
-  {
-    to: "/integrations",
-    label: "Integrations",
-    icon: "integrations",
-    feature: "integrations",
-  },
-];
+// Desktop only, so the phone's bottom bar stays at five items.
+const REMINDERS = {
+  to: "/reminders",
+  label: "Reminders",
+  icon: Repeat2,
+  feature: "reminders",
+};
 
-export default function Navbar({ collapsed, onToggle }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+// Two overlapping mountains at the foot of the sidebar.
+function Hills() {
+  return (
+    <svg
+      viewBox="0 0 248 300"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] w-full"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="hill-back" x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="#2a9d5c" />
+          <stop offset="1" stopColor="#0a4d31" />
+        </linearGradient>
+        <linearGradient id="hill-front" x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="#23a35c" />
+          <stop offset="1" stopColor="#07432a" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 70C30 22 70 4 105 24C140 44 150 86 190 100C215 108 235 96 248 82V300H0Z"
+        fill="url(#hill-back)"
+      />
+      <path
+        d="M0 150C28 126 58 128 92 150C128 172 160 176 196 138C216 118 236 112 248 118V300H0Z"
+        fill="url(#hill-front)"
+      />
+    </svg>
+  );
+}
 
-  const displayName = user?.name || user?.username || user?.email;
-
-  async function handleLogout() {
-    await logout().catch(() => {});
-    navigate("/login");
-  }
+function SidebarLink({ item, collapsed }) {
+  const ready = !item.feature || isFeatureReady(item.feature);
+  const Icon = item.icon;
 
   return (
-    <aside
-      className="
-    hidden md:flex
-    z-40 h-dvh min-h-0 flex-col
-    overflow-visible
-    border-r border-white/[0.06]
-    bg-[#082F26] px-3 py-4 text-white
-    sticky top-0
-    transition-all duration-300 ease-in-out
-  "
+    <NavLink
+      to={item.to}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      className={({ isActive }) => `
+        relative flex h-10 items-center rounded-xl text-[14.5px] font-medium transition
+        ${collapsed ? "w-10 justify-center" : "gap-3.5 px-3.5"}
+        ${
+          isActive
+            ? "bg-gradient-to-b from-[#2dae68] to-[#1c9650] text-white shadow-[0_10px_20px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.22)]"
+            : "text-white/90 hover:bg-white/10"
+        }
+      `}
     >
-      {/* LOGO - CLICK TO EXPAND / COLLAPSE */}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-expanded={!collapsed}
-        className={`
-          group relative flex h-11 shrink-0 items-center
-          rounded-xl transition-all duration-200
-          hover:bg-white/[0.04]
-          cursor-pointer
-          ${collapsed ? "justify-center" : "gap-2 px-1"}
-        `}
-      >
-        <span
-          className="
-            grid size-10 shrink-0 place-items-center
-            rounded-xl bg-[#B9F56A]
-            text-xl font-extrabold text-[#082F26]
-            shadow-[0_3px_12px_rgba(185,245,106,0.12)]
-          "
-        >
-          ₹
+      <Icon className="size-[19px] shrink-0" strokeWidth={1.8} />
+
+      {!collapsed && (
+        <span className="flex min-w-0 flex-1 items-center justify-between whitespace-nowrap">
+          {item.label}
+          {item.feature && !ready && <ComingSoonBadge tone="dark" />}
         </span>
+      )}
+    </NavLink>
+  );
+}
 
-        {!collapsed && (
-          <span className="cursor-default select-none whitespace-nowrap text-lg font-bold tracking-tight">
-            SplitTab
-          </span>
-        )}
+export default function Navbar({ collapsed, onToggle }) {
+  return (
+    <aside className="sticky top-0 z-40 hidden h-dvh min-h-0 flex-col overflow-hidden rounded-r-[14px] bg-[linear-gradient(180deg,#0a5a3b_0%,#07442c_50%,#05301f_100%)] px-4 py-5 text-white shadow-[10px_0_30px_-12px_rgba(6,37,30,0.35)] md:flex">
+      <Hills />
 
-        {/* LOGO TOOLTIP */}
-      </button>
-
-      {/* NAVIGATION */}
-      <nav
-        className={`
-          mt-4 flex min-h-0 flex-1 flex-col gap-1
-          overflow-visible
-          ${collapsed ? "items-center" : ""}
-        `}
+      <div
+        className={`relative z-10 flex min-h-0 flex-1 flex-col ${collapsed ? "items-center" : ""}`}
       >
-        {LINKS.map((link) => {
-          const ready = !link.feature || isFeatureReady(link.feature);
-
-          return (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              aria-label={collapsed ? link.label : undefined}
-              className={({ isActive }) => `
-                group relative flex h-10 shrink-0 items-center
-                rounded-lg px-3
-                transition-all duration-200
-                cursor-pointer
-                ${collapsed ? "w-10 justify-center px-0" : "w-full gap-3"}
-                ${
-                  isActive
-                    ? "bg-[#174B39] text-[#C5F58A] shadow-[inset_3px_0_0_#B9F56A]"
-                    : "text-white/65 hover:bg-white/[0.06] hover:text-white"
-                }
-              `}
-            >
-              {/* SIMPLE ICON - NO SEPARATE GLASS CARD */}
-              <span className="grid size-6 shrink-0 place-items-center">
-                <Icon name={link.icon} />
-              </span>
-
-              {/* LABEL */}
-              {!collapsed && (
-                <span className="flex min-w-0 flex-1 items-center justify-between whitespace-nowrap text-sm font-semibold">
-                  {link.label}
-
-                  {link.feature && !ready && <ComingSoonBadge tone="dark" />}
-                </span>
-              )}
-
-              {/* COMING SOON INDICATOR */}
-              {collapsed && link.feature && !ready && (
-                <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-[#C5F58A] ring-2 ring-[#082F26]" />
-              )}
-
-              {/* CUSTOM TOOLTIP */}
-              {collapsed && (
-                <span
-                  className="
-                    pointer-events-none absolute left-full top-1/2 z-[100]
-                    ml-3 -translate-y-1/2 translate-x-1
-                    whitespace-nowrap rounded-lg
-                    border border-white/10
-                    bg-[#104737]/95 px-3 py-2
-                    text-xs font-semibold text-white
-                    opacity-0 shadow-xl backdrop-blur-xl
-                    transition-all duration-200
-                    group-hover:translate-x-0 group-hover:opacity-100
-                  "
-                >
-                  {link.label}
-                </span>
-              )}
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      {/* PROFILE AND LOGOUT */}
-      <div className="mt-auto shrink-0 border-t border-white/10 pt-3">
-        <div
-          className={`flex items-center ${
-            collapsed ? "flex-col gap-2" : "gap-2"
+        {/* Logo: goes to Home */}
+        <Link
+          to="/dashboard"
+          aria-label="SplitTab home"
+          className={`flex h-12 shrink-0 items-center rounded-2xl ${
+            collapsed ? "w-12 justify-center" : "px-1"
           }`}
         >
-          {/* PROFILE */}
-          <NavLink
-            to="/profile"
-            aria-label={collapsed ? "View profile" : undefined}
-            className={({ isActive }) => `
-              group relative flex min-w-0 items-center
-              rounded-lg transition-all duration-200
-              cursor-pointer
-              ${collapsed ? "size-10 justify-center" : "flex-1 gap-3 p-2"}
-              ${isActive ? "bg-[#174B39]" : "hover:bg-white/[0.06]"}
-            `}
-          >
-            <Avatar name={displayName} id={user?.id} />
+          {collapsed ? (
+            <LogoMark className="size-9" />
+          ) : (
+            <Logo
+              textClass="text-white"
+              textSize="text-[30px]"
+              markClass="size-11"
+            />
+          )}
+        </Link>
 
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">
-                  {displayName}
-                </p>
+        <nav
+          className={`mt-3 flex flex-col gap-1 border-t border-white/15 pt-3 ${
+            collapsed ? "w-full items-center" : ""
+          }`}
+        >
+          {[...NAV_ITEMS, REMINDERS].map((item) => (
+            <SidebarLink key={item.to} item={item} collapsed={collapsed} />
+          ))}
+        </nav>
 
-                <p className="text-xs text-white/50">View profile</p>
-              </div>
-            )}
-
-            {collapsed && (
-              <span
-                className="
-                  pointer-events-none absolute left-full top-1/2 z-[100]
-                  ml-3 -translate-y-1/2 translate-x-1
-                  whitespace-nowrap rounded-lg
-                  border border-white/10 bg-[#104737]/95
-                  px-3 py-2 text-xs font-semibold text-white
-                  opacity-0 shadow-xl backdrop-blur-xl
-                  transition-all duration-200
-                  group-hover:translate-x-0 group-hover:opacity-100
-                "
-              >
-                View profile
-              </span>
-            )}
-          </NavLink>
-
-          {/* LOGOUT */}
+        <div
+          className={`mt-auto flex flex-col gap-1 border-t border-white/15 pt-3 ${
+            collapsed ? "w-full items-center" : ""
+          }`}
+        >
           <button
             type="button"
-            onClick={handleLogout}
-            aria-label="Log out"
-            className="
-              group relative grid size-10 shrink-0
-              place-items-center rounded-lg
-              text-white/60
-              transition-all duration-200
-              hover:bg-red-400/10 hover:text-red-300
-              cursor-pointer
-            "
+            onClick={onToggle}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : undefined}
+            className={`flex h-10 items-center rounded-xl text-[14.5px] font-medium text-white/90 transition hover:bg-white/10 ${
+              collapsed ? "w-10 justify-center" : "gap-3.5 px-3.5"
+            }`}
           >
-            <Icon name="logout" />
-
-            {collapsed && (
-              <span
-                className="
-                  pointer-events-none absolute left-full top-1/2 z-[100]
-                  ml-3 -translate-y-1/2 translate-x-1
-                  whitespace-nowrap rounded-lg
-                  border border-white/10 bg-[#104737]/95
-                  px-3 py-2 text-xs font-semibold text-white
-                  opacity-0 shadow-xl backdrop-blur-xl
-                  transition-all duration-200
-                  group-hover:translate-x-0 group-hover:opacity-100
-                "
-              >
-                Log out
-              </span>
+            {collapsed ? (
+              <PanelLeftOpen className="size-[19px]" strokeWidth={1.8} />
+            ) : (
+              <>
+                <PanelLeftClose className="size-[19px]" strokeWidth={1.8} />
+                Collapse
+              </>
             )}
           </button>
+          {NAV_FOOTER.map((item) => (
+            <SidebarLink key={item.to} item={item} collapsed={collapsed} />
+          ))}
         </div>
       </div>
     </aside>

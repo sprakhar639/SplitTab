@@ -14,7 +14,8 @@ export const FEATURES = {
   expenseHistory: {
     ready: true,
     title: "Expense history",
-    description: "Browse every expense in your groups, with filters, grouping and details.",
+    description:
+      "Browse every expense in your groups, with filters, grouping and details.",
     highlights: [
       "Search and filter by group, date and who paid",
       "Group expenses by date, group or person",
@@ -37,13 +38,18 @@ export const FEATURES = {
   peopleBalances: {
     ready: true,
     title: "Settlements",
-    description: "See what you owe and are owed by each person, across all your groups.",
+    description:
+      "See what you owe and are owed by each person, across all your groups.",
     highlights: [
       "One balance per person across every group",
       "Settle up or send a reminder in one click",
       "Breakdown of what you owe in each group",
     ],
-    needs: ["GET /expense/:groupId/expenses", "GET /settlements/:groupId", "POST /settlements/remind"],
+    needs: [
+      "GET /expense/:groupId/expenses",
+      "GET /settlements/:groupId",
+      "POST /settlements/remind",
+    ],
   },
   memberSearch: {
     ready: true,
@@ -58,9 +64,10 @@ export const FEATURES = {
     needs: ["GET/POST/DELETE /groups/:groupId/invites"],
   },
   assistant: {
-    ready: true,
+    ready: false,
     title: "Munshi AI",
-    description: "Your AI bookkeeper. Ask questions about your spending and balances in plain language.",
+    description:
+      "Your AI bookkeeper. Ask questions about your spending and balances in plain language.",
     highlights: [
       "“Where did I spend the most this week?”",
       "“Who owes me the most this month?”",
@@ -71,7 +78,8 @@ export const FEATURES = {
   reminders: {
     ready: true,
     title: "Reminders",
-    description: "Nudges, recurring expenses and spending reports on a schedule.",
+    description:
+      "Nudges, recurring expenses and spending reports on a schedule.",
     highlights: [
       "Get nudged when you owe money, or nudge people who owe you",
       "Add rent and bills automatically every month",
@@ -89,6 +97,16 @@ export const FEATURES = {
       "Email, always on",
     ],
     needs: ["GET/POST/DELETE /integrations"],
+  },
+  help: {
+    ready: false,
+    title: "Help & Support",
+    description: "Guides, answers and a way to reach the SplitTab team.",
+    highlights: [
+      "How splitting, settling and reminders work",
+      "Contact support from inside the app",
+    ],
+    needs: [],
   },
   profileEditing: {
     ready: true,

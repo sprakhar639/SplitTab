@@ -32,3 +32,29 @@ function formatCurrency(amountInPaise) {
 }
 
 export default formatCurrency;
+
+const wholeFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+// Compact display used by the app screens: ₹1,240 (no ".00"), but ₹1,240.50
+// when there are paise. Takes integer paise like formatCurrency does.
+export function formatRupees(amountInPaise) {
+  if (!Number.isSafeInteger(amountInPaise)) return "₹0";
+
+  if (amountInPaise % 100 === 0) {
+    return wholeFormatter.format(amountInPaise / 100);
+  }
+
+  return currencyFormatter.format(amountInPaise / 100);
+}
+
+// Signed variant: +₹1,240 / −₹320 / ₹0
+export function formatSignedRupees(amountInPaise) {
+  if (!Number.isSafeInteger(amountInPaise) || amountInPaise === 0) return "₹0";
+
+  return `${amountInPaise > 0 ? "+" : "−"}${formatRupees(Math.abs(amountInPaise))}`;
+}

@@ -1,12 +1,14 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import ProtectedRoute from "./ProtectedRoute";
+import ComingSoon from "../shared/components/ComingSoon";
 import FeatureGate from "../shared/components/FeatureGate";
 import AppLayout from "../layouts/AppLayout";
 import AuthLayout from "../layouts/AuthLayout";
 
 import Login from "../features/auth/pages/Login";
 import Register from "../features/auth/pages/Register";
+import LegalPage from "../features/legal/pages/LegalPage";
 import ForgotPassword from "../features/auth/pages/ForgotPassword";
 import ResetPassword from "../features/auth/pages/ResetPassword";
 
@@ -14,6 +16,8 @@ import Dashboard from "../features/dashboard/pages/Dashboard";
 import Groups from "../features/groups/pages/Groups";
 import GroupDetails from "../features/groups/pages/GroupDetails";
 import GroupLayout from "../features/groups/pages/GroupLayout";
+import GroupOverview from "../features/groups/pages/GroupOverview";
+import GroupSettings from "../features/groups/pages/GroupSettings";
 
 import Expenses from "../features/expenses/pages/Expenses";
 import AddExpense from "../features/expenses/pages/AddExpense";
@@ -25,13 +29,25 @@ import Settlements from "../features/settlements/pages/Settlements";
 import SettlementsOverview from "../features/settlements/pages/SettlementsOverview";
 
 import Assistant from "../features/assistant/pages/Assistant";
+import Notifications from "../features/notifications/pages/Notifications";
 import Reminders from "../features/reminders/pages/Reminders";
 import Integrations from "../features/integrations/pages/Integrations";
 import Profile from "../features/profile/pages/Profile";
 
+// Old URLs keep working: /expenses → /activity, /settlements → /balances.
+function RedirectTo({ to }) {
+  const { search } = useLocation();
+
+  return <Navigate to={{ pathname: to, search }} replace />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route path="/privacy" element={<LegalPage page="privacy" />} />
+      <Route path="/terms" element={<LegalPage page="terms" />} />
+      <Route path="/support" element={<LegalPage page="support" />} />
+
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -46,7 +62,7 @@ export default function AppRoutes() {
           <Route path="/groups" element={<Groups />} />
 
           <Route
-            path="/expenses"
+            path="/activity"
             element={
               <FeatureGate feature="expenseHistory" variant="page">
                 <Expenses />
@@ -54,13 +70,22 @@ export default function AppRoutes() {
             }
           />
 
+          <Route path="/expenses" element={<RedirectTo to="/activity" />} />
+
           <Route
-            path="/settlements"
+            path="/balances"
             element={
               <FeatureGate feature="peopleBalances" variant="page">
                 <SettlementsOverview />
               </FeatureGate>
             }
+          />
+
+          <Route path="/settlements" element={<RedirectTo to="/balances" />} />
+
+          <Route
+            path="/help"
+            element={<ComingSoon feature="help" variant="page" />}
           />
 
           <Route
@@ -95,13 +120,19 @@ export default function AppRoutes() {
             }
           />
 
+          <Route path="/notifications" element={<Notifications />} />
+
           <Route path="/profile" element={<Profile />} />
 
           {/* Shared group layout: remains mounted during group navigation */}
           <Route path="/groups/:groupId" element={<GroupLayout />}>
-            <Route index element={<GroupDetails />} />
+            <Route index element={<GroupOverview />} />
+
+            <Route path="expenses" element={<GroupDetails />} />
 
             <Route path="members" element={<GroupDetails tab="members" />} />
+
+            <Route path="settings" element={<GroupSettings />} />
 
             <Route path="expenses/new" element={<AddExpense />} />
 

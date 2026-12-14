@@ -365,13 +365,13 @@ export default function SettlementsOverview() {
                   tone="green"
                   label="You will get"
                   amount={formatRupees(stats.owedToMe)}
-                  caption={`(${plural(stats.owedCount, "person", "people")})`}
+                  caption={`from ${plural(stats.owedCount, "person", "people")}`}
                 />
                 <StatTile
                   tone="red"
                   label="You need to pay"
                   amount={formatRupees(stats.iOwe)}
-                  caption={`(${plural(stats.oweCount, "person", "people")})`}
+                  caption={`to ${plural(stats.oweCount, "person", "people")}`}
                 />
               </div>
 

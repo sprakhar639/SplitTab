@@ -13,27 +13,31 @@ export default function StatTile({
 
   return (
     <div
-      className={`${owed ? "st-tile-green" : "st-tile-red"} flex min-w-0 items-center gap-3 p-4 md:gap-4 md:px-5 ${className}`}
+      className={`${owed ? "st-tile-green" : "st-tile-red"} flex min-w-0 items-center gap-2.5 p-3 md:gap-4 md:p-4 md:px-5 ${className}`}
     >
       <span
-        className={`grid size-12 shrink-0 place-items-center rounded-full ${
+        className={`grid size-9 shrink-0 place-items-center rounded-full md:size-12 ${
           owed ? "bg-[#c9eed3] text-leaf" : "bg-[#fbc9c9] text-rose"
         }`}
       >
-        <Icon className="size-6" strokeWidth={2.2} />
+        <Icon className="size-5 md:size-6" strokeWidth={2.2} />
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-medium text-ink/85">{label}</p>
+        <p className="text-[13px] font-medium leading-tight text-ink/85 md:text-[14px]">
+          {label}
+        </p>
         <p
-          className={`text-[26px] font-extrabold leading-tight tracking-tight ${
+          className={`text-[22px] font-extrabold leading-tight tracking-tight md:text-[26px] ${
             owed ? "text-brand" : "text-[#b91c1c]"
           }`}
         >
           {amount}
         </p>
         {caption && (
-          <p className="text-[13px] text-ink/65 md:hidden">{caption}</p>
+          <p className="text-[12px] leading-tight text-ink/65 md:hidden">
+            {caption}
+          </p>
         )}
       </div>
     </div>

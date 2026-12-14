@@ -113,6 +113,7 @@ function ExpensesTab({ groupId, members, myId }) {
       </div>
 
       <BalanceCard
+        className="order-first md:order-none"
         balance={balance}
         error={balanceError}
         myId={myId}

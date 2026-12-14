@@ -19,9 +19,9 @@ export default function HeroBalance({
 
   return (
     <section
-      className={`st-hero relative overflow-hidden p-5 md:p-5 ${className}`}
+      className={`st-hero relative overflow-hidden p-4 md:p-5 ${className}`}
     >
-      <div className="flex items-center gap-1.5 text-[16px] font-semibold md:text-[14px]">
+      <div className="flex items-center gap-1.5 text-[15px] font-semibold md:text-[14px]">
         {label}
         {hint && (
           <span
@@ -36,14 +36,14 @@ export default function HeroBalance({
       </div>
 
       <p
-        className={`mt-2.5 text-[42px] font-extrabold leading-none tracking-tight md:mt-3 md:text-[44px] ${tone}`}
+        className={`mt-1.5 text-[34px] font-extrabold leading-none tracking-tight md:mt-3 md:text-[44px] ${tone}`}
       >
         {formatSignedRupees(value)}
       </p>
 
       {caption && (
         <p
-          className={`mt-3.5 text-[14.5px] font-medium text-white/90 ${variant === "coins" ? "max-w-[68%]" : ""} ${captionClassName}`}
+          className={`mt-2 text-[14px] font-medium text-white/90 md:mt-3.5 md:text-[14.5px] ${variant === "coins" ? "max-w-[68%]" : ""} ${captionClassName}`}
         >
           {caption}
         </p>
@@ -55,7 +55,7 @@ export default function HeroBalance({
         <Sparkline
           down={value < 0}
           flat={value === 0}
-          className="pointer-events-none absolute bottom-5 right-5 h-[44%] w-[40%]"
+          className="pointer-events-none absolute right-4 top-[34%] h-[30%] w-[32%] md:bottom-5 md:right-5 md:top-auto md:h-[44%] md:w-[40%]"
         />
       )}
     </section>

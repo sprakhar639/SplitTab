@@ -269,6 +269,7 @@ export default function Balances() {
       </div>
 
       <BalanceCard
+        className="order-first md:order-none"
         balance={balance}
         error={balanceError}
         myId={myId}

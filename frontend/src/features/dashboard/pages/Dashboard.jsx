@@ -70,7 +70,7 @@ function SectionHeader({ title, to, badge }) {
 }
 
 const actionBase =
-  "flex h-[92px] min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 text-[15px] font-bold transition active:scale-[0.98] md:h-14 md:flex-row md:gap-3 md:text-brand md:!border-[1.5px] md:!border-brand/40";
+  "flex h-[76px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-[14px] font-bold transition active:scale-[0.98] md:h-14 md:flex-row md:gap-3 md:text-[15px] md:text-brand md:!border-[1.5px] md:!border-brand/40";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -151,7 +151,7 @@ export default function Dashboard() {
       <MobileTopBar />
 
       {/* Phone greeting */}
-      <div className="mb-5 md:hidden">
+      <div className="mb-3.5 md:hidden">
         <h1 className="text-[27px] font-extrabold leading-tight tracking-tight">
           {greeting()}
           {firstName ? `, ${firstName}` : ""} <span aria-hidden="true">👋</span>
@@ -209,7 +209,7 @@ export default function Dashboard() {
           <Loader label="Loading your overview…" />
         )
       ) : (
-        <div className="flex flex-col gap-4 md:-mt-3">
+        <div className="flex flex-col gap-3 md:-mt-3 md:gap-4">
           {error && <ErrorNotice message={error} onRetry={refresh} />}
 
           {/* Balance summary */}
@@ -245,13 +245,13 @@ export default function Dashboard() {
           </div>
 
           {/* Quick actions */}
-          <div className="grid grid-cols-3 gap-3 md:gap-4">
+          <div className="grid grid-cols-3 gap-2.5 md:gap-4">
             <button
               type="button"
               onClick={handleAddExpense}
               className={`${actionBase} st-primary md:st-soft`}
             >
-              <Plus className="size-7 md:size-6" strokeWidth={1.8} />
+              <Plus className="size-6" strokeWidth={1.8} />
               <span className="text-center leading-tight">
                 Add
                 <br className="@2xl:hidden" /> Expense
@@ -259,10 +259,7 @@ export default function Dashboard() {
             </button>
 
             <Link to="/balances" className={`${actionBase} st-card md:st-soft`}>
-              <ArrowLeftRight
-                className="size-7 text-brand md:size-6"
-                strokeWidth={1.8}
-              />
+              <ArrowLeftRight className="size-6 text-brand" strokeWidth={1.8} />
               Settle Up
             </Link>
 
@@ -271,10 +268,7 @@ export default function Dashboard() {
               onClick={() => setCreateOpen(true)}
               className={`${actionBase} st-card md:st-soft`}
             >
-              <Users
-                className="size-7 text-brand md:size-6"
-                strokeWidth={1.8}
-              />
+              <Users className="size-6 text-brand" strokeWidth={1.8} />
               <span className="text-center leading-tight">
                 Create
                 <br className="@2xl:hidden" /> Group
@@ -282,7 +276,7 @@ export default function Dashboard() {
             </button>
           </div>
 
-          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-stretch @4xl:grid-cols-3">
+          <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:gap-4 md:items-stretch @4xl:grid-cols-3">
             {/* Pending payments (phone) / Needs your attention (desktop) */}
             <section className="md:st-card md:col-span-2 md:row-start-2 md:p-4 @4xl:col-span-1 @4xl:col-start-3 @4xl:row-start-1">
               <SectionHeader
@@ -306,13 +300,13 @@ export default function Dashboard() {
                       <Link
                         key={person.id}
                         to="/balances"
-                        className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f6fbf7] md:px-1 md:py-2.5"
+                        className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#f6fbf7] md:px-1 md:py-2.5"
                       >
                         <span className="md:hidden">
                           <Avatar
                             name={person.name}
                             id={person.id}
-                            size="size-12"
+                            size="size-11"
                             text="text-[15px]"
                           />
                         </span>
@@ -391,7 +385,7 @@ export default function Dashboard() {
                             ? `/groups/${item.groupId}/expenses/${item.expenseId}`
                             : "/activity"
                         }
-                        className={`items-center gap-3 px-4 py-3.5 transition hover:bg-[#f6fbf7] md:px-1 md:py-2.5 ${
+                        className={`items-center gap-3 px-4 py-3 transition hover:bg-[#f6fbf7] md:px-1 md:py-2.5 ${
                           index === 3 ? "hidden md:flex" : "flex"
                         }`}
                       >
@@ -456,7 +450,7 @@ export default function Dashboard() {
                   Create one for your next trip or flat.
                 </EmptyState>
               ) : (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-0 md:divide-y md:divide-black/[0.06] md:overflow-hidden">
+                <div className="st-card divide-y divide-black/[0.06] overflow-hidden md:!rounded-none md:!border-0 md:!bg-transparent md:!shadow-none">
                   {groups.slice(0, 3).map((group, index) => {
                     const balance = stats.groupBalances.get(group.id) ?? 0;
 
@@ -464,7 +458,7 @@ export default function Dashboard() {
                       <Link
                         key={group.id}
                         to={`/groups/${group.id}`}
-                        className={`st-card items-center gap-3 p-4 transition hover:bg-[#f6fbf7] md:rounded-none md:border-0 md:bg-transparent md:px-1 md:py-2.5 md:shadow-none ${
+                        className={`items-center gap-3 px-4 py-3 transition hover:bg-[#f6fbf7] md:px-1 md:py-2.5 ${
                           index === 2 ? "hidden md:flex" : "flex"
                         }`}
                       >
@@ -484,6 +478,7 @@ export default function Dashboard() {
                         >
                           {formatSignedRupees(balance)}
                         </span>
+                        <ChevronRight className="size-5 text-ink/70 md:hidden" />
                       </Link>
                     );
                   })}

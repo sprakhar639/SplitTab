@@ -49,8 +49,8 @@ export default function AppLayout() {
         <main
           className={
             legacy
-              ? "min-w-0 px-4 pt-4 pb-28 sm:px-6 md:px-6 md:py-6 lg:px-8"
-              : "st-main min-w-0 px-4 pt-4 pb-28 md:px-8 md:pt-7 md:pb-10"
+              ? "min-w-0 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 md:px-6 md:py-6 lg:px-8"
+              : "st-main min-w-0 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-10"
           }
         >
           <div className="@container mx-auto w-full min-w-0 max-w-[1240px]">

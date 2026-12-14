@@ -7,10 +7,11 @@ export default function BalanceCard({
   myId,
   groupId,
   showSettleLink = true,
+  className = "",
 }) {
   if (!myId) {
     return (
-      <div className="rounded-xl bg-deep p-5 text-white">
+      <div className={`rounded-xl bg-deep p-5 text-white ${className}`}>
         <p className="text-sm text-white/70">
           We couldn't match you to a member of this group.
         </p>
@@ -19,12 +20,16 @@ export default function BalanceCard({
   }
 
   if (error) {
-    return <div className="rounded-xl bg-deep p-5 text-red-200">{error}</div>;
+    return (
+      <div className={`rounded-xl bg-deep p-5 text-red-200 ${className}`}>
+        {error}
+      </div>
+    );
   }
 
   if (!balance) {
     return (
-      <div className="rounded-xl bg-deep p-5 text-white">
+      <div className={`rounded-xl bg-deep p-5 text-white ${className}`}>
         Loading balance...
       </div>
     );
@@ -34,7 +39,9 @@ export default function BalanceCard({
   const isReceivable = balance.status === "RECEIVABLE";
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-deep p-5 text-white">
+    <div
+      className={`flex flex-col gap-4 rounded-xl bg-deep p-5 text-white ${className}`}
+    >
       {/* Heading */}
       <span className="text-[11px] font-extrabold tracking-widest text-mint">
         YOUR BALANCE

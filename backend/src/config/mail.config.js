@@ -1,22 +1,11 @@
 import "dotenv/config";
 import nodemailer from "nodemailer";
 
-
-const requiredEnv = [
-  "GOOGLE_USER",
-  "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
-  "GOOGLE_REFRESH_TOKEN",
-];
-
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing environment variable: ${key}`,404);
-  }
-}
-
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
+
   auth: {
     type: "OAuth2",
     user: process.env.GOOGLE_USER,
@@ -24,6 +13,26 @@ const transporter = nodemailer.createTransport({
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
   },
+
+  logger: true,
+  debug: true,
+
+  connectionTimeout: 20000,
+  greetingTimeout: 15000,
+  socketTimeout: 30000,
 });
+
+transporter
+  .verify()
+  .then(() => {
+    console.log("Gmail SMTP authentication successful");
+  })
+  .catch((error) => {
+    console.error("Gmail SMTP verification failed:", {
+      message: error.message,
+      code: error.code,
+      command: error.command,
+    });
+  });
 
 export default transporter;

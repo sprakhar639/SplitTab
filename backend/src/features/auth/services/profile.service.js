@@ -42,6 +42,14 @@ async function updateProfile(userId, { name, username, email } = {}) {
       );
     }
 
+    if (username !== user.username) {
+      const taken = await User.where((u) => u.username.eq(username)).first();
+
+      if (taken && taken.id !== userId) {
+        throw new AppError("Username is already taken", 409);
+      }
+    }
+
     updateData.username = username;
   }
 
@@ -54,6 +62,14 @@ async function updateProfile(userId, { name, username, email } = {}) {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new AppError("Invalid email address", 400);
+    }
+
+    if (email !== user.email) {
+      const taken = await User.where((u) => u.email.eq(email)).first();
+
+      if (taken && taken.id !== userId) {
+        throw new AppError("Email is already in use", 409);
+      }
     }
 
     updateData.email = email;

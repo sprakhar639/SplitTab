@@ -21,7 +21,7 @@ async function authMiddleware(req, res, next) {
     const userId = Number(storedUserId);
 
     if (!Number.isSafeInteger(userId) || userId <= 0) {
-      await redis.del(`session:${tokenHash}`);
+      await redis.del(`splittab:session:${tokenHash}`);
 
       return res.status(401).json({
         message: "Invalid Session",

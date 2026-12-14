@@ -3,19 +3,19 @@ import AppError from "../../../utils/AppError.js";
 import db from "../../../prisma/db.ts";
 import { or } from "@prisma/orm-postgres/orm-client";
 
+import { generateUniqueUsername } from "../../../utils/username.js";
 import { createSession, deleteSession } from "./session.service.js";
 
 const { User } = db.orm.public;
 
 // REGISTER
-async function register({ username, email, password, name } = {}) {
+// The username is generated internally; the client never sends one.
+async function register({ email, password, name } = {}) {
   // Validate required fields
   if (
-    typeof username !== "string" ||
     typeof email !== "string" ||
     typeof password !== "string" ||
     typeof name !== "string" ||
-    !username.trim() ||
     !email.trim() ||
     !password ||
     !name.trim()
@@ -24,21 +24,12 @@ async function register({ username, email, password, name } = {}) {
   }
 
   // Normalize input
-  username = username.trim().toLowerCase();
   email = email.trim().toLowerCase();
   name = name.trim();
 
   // Validate name
   if (name.length < 2) {
     throw new AppError("Name must contain at least 2 characters", 400);
-  }
-
-  // Validate username
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-    throw new AppError(
-      "Username must contain 3-20 letters, numbers or underscores",
-      400,
-    );
   }
 
   // Validate email
@@ -54,14 +45,15 @@ async function register({ username, email, password, name } = {}) {
     );
   }
 
-  // Check duplicate email or username
-  const existingUser = await User.where((u) =>
-    or(u.email.eq(email), u.username.eq(username)),
-  ).first();
+  // Check duplicate email
+  const existingUser = await User.where((u) => u.email.eq(email)).first();
 
   if (existingUser) {
-    throw new AppError("Email or username already exists", 409);
+    throw new AppError("An account with this email already exists", 409);
   }
+
+  // Auto-generate a short unique username (e.g. "prakhar_k3x9")
+  const username = await generateUniqueUsername(User, name.split(/\s+/)[0]);
 
   // Hash password
   const passwordHash = await bcrypt.hash(password, 10);

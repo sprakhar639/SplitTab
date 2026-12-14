@@ -3,28 +3,7 @@ import AppError from "../../../utils/AppError.js";
 import db from "../../../prisma/db.ts";
 import { verifyGoogleToken } from "./google.service.js";
 import { createSession } from "../services/session.service.js";
-
-async function generateUsername(tx, email) {
-  const { User } = tx.orm.public;
-
-  const emailPrefix = email
-    .split("@")[0]
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, "")
-    .slice(0, 20);
-
-  const baseUsername = emailPrefix || "googleuser";
-
-  let username = baseUsername;
-  let counter = 1;
-
-  while (await User.where((user) => user.username.eq(username)).first()) {
-    username = `${baseUsername}${counter}`;
-    counter++;
-  }
-
-  return username;
-}
+import { generateUniqueUsername } from "../../../utils/username.js";
 
 async function googleLogin(idToken) {
   const googleUser = await verifyGoogleToken(idToken);
@@ -69,7 +48,10 @@ async function googleLogin(idToken) {
     }
 
     // 3. Create a username for a new Google user.
-    const username = await generateUsername(tx, googleUser.email);
+    const username = await generateUniqueUsername(
+      User,
+      googleUser.name || googleUser.email.split("@")[0],
+    );
 
     // 4. Create a new SplitTab user.
     const newUser = await User.create({

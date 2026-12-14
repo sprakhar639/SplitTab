@@ -149,7 +149,7 @@ async function userLogout(req, res, next) {
     res.clearCookie("sessionId", {
       httpOnly: true,
       secure: isProduction,
-      sameSite: "lax",
+      sameSite: isProduction ? "none" : "lax",
       path: "/",
     });
 

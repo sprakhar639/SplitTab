@@ -2,6 +2,7 @@ import { Bell, ChevronDown, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { isFeatureReady } from "../../../config/features";
 import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
 import Avatar from "../../../shared/components/Avatar";
@@ -38,7 +39,15 @@ function plural(count, one, many) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
+function PersonRow({
+  person,
+  expanded,
+  busy,
+  canRemind,
+  onToggle,
+  onSettle,
+  onRemind,
+}) {
   const owed = person.net > 0;
   const owe = person.net < 0;
   const groupCount = person.groups.length;
@@ -90,7 +99,7 @@ function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
           />
         </button>
 
-        {(owed || owe) && (
+        {(owe || (owed && canRemind)) && (
           <button
             type="button"
             disabled={busy}
@@ -112,7 +121,9 @@ function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
               onClick: onToggle,
             },
             ...(owe ? [{ label: "Settle up", onClick: onSettle }] : []),
-            ...(owed ? [{ label: "Send reminder", onClick: onRemind }] : []),
+            ...(owed && canRemind
+              ? [{ label: "Send reminder", onClick: onRemind }]
+              : []),
           ]}
         />
       </div>
@@ -161,7 +172,7 @@ function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
             </ul>
           )}
 
-          {(owed || owe) && (
+          {(owe || (owed && canRemind)) && (
             <div className="mt-3 hidden gap-2 md:flex">
               {owe && (
                 <button
@@ -172,7 +183,7 @@ function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
                   Settle up
                 </button>
               )}
-              {owed && (
+              {owed && canRemind && (
                 <button
                   type="button"
                   disabled={busy}
@@ -193,6 +204,7 @@ function PersonRow({ person, expanded, busy, onToggle, onSettle, onRemind }) {
 export default function SettlementsOverview() {
   const { user } = useAuth();
   const myId = user?.id ?? null;
+  const canRemind = isFeatureReady("paymentReminders");
 
   const { data, error, refresh } = useOverview();
 
@@ -375,7 +387,9 @@ export default function SettlementsOverview() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 md:gap-4">
+              <div
+                className={`grid gap-3 md:gap-4 ${canRemind ? "grid-cols-2" : "grid-cols-1"}`}
+              >
                 <button
                   type="button"
                   onClick={startSettle}
@@ -386,15 +400,17 @@ export default function SettlementsOverview() {
                   <span className="hidden md:inline">Settle Payment</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={startRemind}
-                  className="st-soft flex h-14 items-center justify-center gap-2.5 rounded-2xl text-[17px] font-bold text-brand transition active:scale-[0.98] md:h-[88px] md:flex-col md:gap-2 md:text-[14px]"
-                >
-                  <Bell className="size-6" strokeWidth={1.8} />
-                  <span className="md:hidden">Remind</span>
-                  <span className="hidden md:inline">Send Reminder</span>
-                </button>
+                {canRemind && (
+                  <button
+                    type="button"
+                    onClick={startRemind}
+                    className="st-soft flex h-14 items-center justify-center gap-2.5 rounded-2xl text-[17px] font-bold text-brand transition active:scale-[0.98] md:h-[88px] md:flex-col md:gap-2 md:text-[14px]"
+                  >
+                    <Bell className="size-6" strokeWidth={1.8} />
+                    <span className="md:hidden">Remind</span>
+                    <span className="hidden md:inline">Send Reminder</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -431,6 +447,7 @@ export default function SettlementsOverview() {
                       key={person.id}
                       person={person}
                       expanded={expanded.has(person.id)}
+                      canRemind={canRemind}
                       busy={String(reminding) === String(person.id)}
                       onToggle={() => toggle(person.id)}
                       onSettle={() => setSettling(person)}

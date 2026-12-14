@@ -85,7 +85,11 @@ export default function AppRoutes() {
 
           <Route
             path="/help"
-            element={<ComingSoon feature="help" variant="page" />}
+            element={
+              <FeatureGate feature="help" variant="page">
+                <ComingSoon feature="help" variant="page" />
+              </FeatureGate>
+            }
           />
 
           <Route

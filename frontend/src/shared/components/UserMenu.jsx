@@ -8,7 +8,12 @@ import { useAuth } from "../../context/AuthContext";
 const LINKS = [
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/reminders", label: "Reminders", icon: Repeat2, feature: "reminders" },
-  { to: "/integrations", label: "Integrations", icon: Plug, feature: "integrations" },
+  {
+    to: "/integrations",
+    label: "Integrations",
+    icon: Plug,
+    feature: "integrations",
+  },
 ];
 
 export default function UserMenu() {
@@ -16,6 +21,10 @@ export default function UserMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+
+  const links = LINKS.filter(
+    (link) => !link.feature || isFeatureReady(link.feature),
+  );
 
   const displayName = user?.name || user?.username || user?.email || "User";
 
@@ -59,15 +68,17 @@ export default function UserMenu() {
       </button>
 
       {open && (
-        <div role="menu" className="st-card absolute right-0 top-full z-50 mt-2 w-64 p-2">
+        <div
+          role="menu"
+          className="st-card absolute right-0 top-full z-50 mt-2 w-64 p-2"
+        >
           <div className="border-b border-black/5 px-3 pb-3 pt-2">
             <p className="truncate text-sm font-bold">{displayName}</p>
             <p className="truncate text-xs text-mute">{user?.email}</p>
           </div>
 
           <div className="py-1.5">
-            {LINKS.map((link) => {
-              const ready = !link.feature || isFeatureReady(link.feature);
+            {links.map((link) => {
               const Icon = link.icon;
 
               return (
@@ -76,13 +87,10 @@ export default function UserMenu() {
                   to={link.to}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition hover:bg-black/[0.04] ${
-                    ready ? "" : "opacity-55"
-                  }`}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition hover:bg-black/[0.04]"
                 >
                   <Icon className="size-4" />
                   <span className="flex-1">{link.label}</span>
-                  {!ready && <span className="text-[10px] text-mute">Soon</span>}
                 </Link>
               );
             })}

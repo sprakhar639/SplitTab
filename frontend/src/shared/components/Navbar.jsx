@@ -3,7 +3,6 @@ import { Link, NavLink } from "react-router-dom";
 
 import { isFeatureReady } from "../../config/features";
 import { NAV_FOOTER, NAV_ITEMS } from "../../config/nav";
-import { ComingSoonBadge } from "./ComingSoon";
 import Logo, { LogoMark } from "./Logo";
 
 // Desktop only, so the phone's bottom bar stays at five items.
@@ -46,8 +45,9 @@ function Hills() {
 }
 
 function SidebarLink({ item, collapsed }) {
-  const ready = !item.feature || isFeatureReady(item.feature);
   const Icon = item.icon;
+
+  if (item.feature && !isFeatureReady(item.feature)) return null;
 
   return (
     <NavLink
@@ -69,7 +69,6 @@ function SidebarLink({ item, collapsed }) {
       {!collapsed && (
         <span className="flex min-w-0 flex-1 items-center justify-between whitespace-nowrap">
           {item.label}
-          {item.feature && !ready && <ComingSoonBadge tone="dark" />}
         </span>
       )}
     </NavLink>

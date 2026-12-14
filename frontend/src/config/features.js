@@ -1,6 +1,7 @@
-// Features that depend on backend endpoints that don't exist yet. The UI shows
-// "Coming soon" for anything not ready; the mock datasource behind it
-// (services/mockData.js) only runs once a feature is turned on.
+// Features that depend on backend endpoints that don't exist yet. Anything
+// with `ready: false` is HIDDEN from the app (nav, menus, buttons, routes);
+// the mock datasource behind it (services/mockData.js) only runs once a
+// feature is turned on.
 //
 // When an endpoint ships: point the feature's service function at the real
 // API and set `ready: true` here.
@@ -76,7 +77,7 @@ export const FEATURES = {
     needs: ["POST /assistant/chat"],
   },
   reminders: {
-    ready: true,
+    ready: false,
     title: "Reminders",
     description:
       "Nudges, recurring expenses and spending reports on a schedule.",
@@ -86,6 +87,12 @@ export const FEATURES = {
       "A weekly or monthly spending digest",
     ],
     needs: ["GET/POST/PATCH/DELETE /reminders"],
+  },
+  paymentReminders: {
+    ready: false,
+    title: "Payment reminders",
+    description: "Send a reminder to someone who owes you.",
+    needs: ["POST /settlements/remind"],
   },
   integrations: {
     ready: false,

@@ -13,14 +13,30 @@ import {
 export const NAV_ITEMS = [
   { to: "/dashboard", label: "Home", icon: House },
   { to: "/groups", label: "Groups", icon: Users },
-  { to: "/munshi-ai", label: "Munshi AI", icon: Sparkles, feature: "assistant", special: true },
-  { to: "/activity", label: "Activity", icon: ReceiptText, feature: "expenseHistory" },
-  { to: "/balances", label: "Balances", icon: Wallet, feature: "peopleBalances" },
+  {
+    to: "/munshi-ai",
+    label: "Munshi AI",
+    icon: Sparkles,
+    feature: "assistant",
+    special: true,
+  },
+  {
+    to: "/activity",
+    label: "Activity",
+    icon: ReceiptText,
+    feature: "expenseHistory",
+  },
+  {
+    to: "/balances",
+    label: "Balances",
+    icon: Wallet,
+    feature: "peopleBalances",
+  },
 ];
 
 export const NAV_FOOTER = [
   { to: "/profile", label: "Settings", icon: Settings },
-  { to: "/help", label: "Help & Support", icon: CircleHelp },
+  { to: "/help", label: "Help & Support", icon: CircleHelp, feature: "help" },
 ];
 
 // Keep the chart icon import used by feature tiles that want it.

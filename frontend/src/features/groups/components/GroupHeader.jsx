@@ -1,114 +1,102 @@
-import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowLeftRight, Plus } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
 
-import Button from "../../../shared/components/Button";
-import Input from "../../../shared/components/Input";
-import Modal from "../../../shared/components/Modal";
-import { deleteGroup, renameGroup } from "../group.service";
+import { MobileTopBar } from "../../../shared/components/PageHeader";
+import TopActions from "../../../shared/components/TopActions";
 
-export default function GroupHeader({ group, members, isAdmin, onRenamed }) {
+function createdLabel(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export default function GroupHeader({ group, members }) {
   const navigate = useNavigate();
-
-  const [dialog, setDialog] = useState(null); // "rename" | "delete" | null
-  const [name, setName] = useState(group.name);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const base = `/groups/${group.id}`;
 
   const tabs = [
-    { to: `/groups/${group.id}`, label: "Expenses", end: true },
-    { to: `/groups/${group.id}/members`, label: `Members · ${members.length}` },
-    { to: `/groups/${group.id}/balances`, label: "Balances" },
-    { to: `/groups/${group.id}/settle`, label: "Settle up" },
+    { to: base, label: "Overview", end: true },
+    { to: `${base}/expenses`, label: "Expenses" },
+    { to: `${base}/balances`, label: "Balances" },
+    { to: `${base}/members`, label: "Members" },
+    { to: `${base}/settings`, label: "Settings" },
   ];
 
-  function openDialog(type) {
-    setName(group.name);
-    setError("");
-    setDialog(type);
-  }
-
-  async function handleRename(e) {
-    e.preventDefault();
-
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError("Group name can't be empty");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await renameGroup(group.id, trimmed);
-      onRenamed(trimmed);
-      setDialog(null);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    setSaving(true);
-    try {
-      await deleteGroup(group.id);
-      navigate("/groups", { replace: true });
-    } catch (err) {
-      setError(err.message);
-      setSaving(false);
-    }
-  }
+  const created = createdLabel(group.createdAt);
 
   return (
     <header className="flex flex-col gap-4">
-      <p className="text-xs text-mute">
-        <Link to="/groups" className="hover:text-deep">
-          Groups
-        </Link>{" "}
-        / {group.name}
-      </p>
+      <MobileTopBar />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-extrabold tracking-tight">{group.name}</h1>
-          {isAdmin && (
-            <span className="rounded-md bg-lime/40 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-deep">
-              ADMIN
-            </span>
-          )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3 md:gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/groups")}
+            aria-label="Back to groups"
+            className="mt-1 grid size-10 shrink-0 place-items-center rounded-full transition hover:bg-black/5"
+          >
+            <ArrowLeft className="size-6" />
+          </button>
+
+          <div className="min-w-0">
+            <h1 className="truncate text-[28px] font-extrabold leading-tight tracking-tight md:text-[30px]">
+              {group.name}
+            </h1>
+            <p className="text-[13.5px] text-mute">
+              {members.length} {members.length === 1 ? "member" : "members"}
+              {created && ` • Created ${created}`}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {isAdmin && (
-            <>
-              <Button variant="ghost" onClick={() => openDialog("rename")}>
-                Rename
-              </Button>
-              <Button variant="danger" onClick={() => openDialog("delete")}>
-                Delete
-              </Button>
-            </>
-          )}
-          <Button
-            variant="lime"
-            onClick={() => navigate(`/groups/${group.id}/expenses/new`)}
+        <div className="flex shrink-0 items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => navigate(`${base}/expenses/new`)}
+            className="st-primary inline-flex h-12 items-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.98] md:px-5"
           >
-            + Add expense
-          </Button>
+            <Plus className="size-5" strokeWidth={2} />
+            <span className="hidden sm:inline">Add Expense</span>
+            <span className="sm:hidden">Add</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate(`${base}/settle`)}
+            aria-label="Settle up"
+            title="Settle up"
+            className="st-soft hidden h-12 items-center gap-2 rounded-2xl px-3.5 text-[15px] lg:px-4 font-bold text-brand transition active:scale-[0.98] sm:inline-flex"
+          >
+            <ArrowLeftRight className="size-5" strokeWidth={1.9} />
+            <span className="hidden lg:inline">Settle up</span>
+          </button>
+
+          <div className="ml-1 hidden md:block">
+            <TopActions />
+          </div>
         </div>
       </div>
 
-      <nav className="flex gap-5 overflow-x-auto border-b border-line">
+      <nav className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto border-b border-black/[0.08] px-1">
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              `whitespace-nowrap pb-2.5 text-sm font-bold transition ${
+              `relative whitespace-nowrap rounded-t-xl px-5 pb-3 pt-2.5 text-[14.5px] font-bold transition ${
                 isActive
-                  ? "text-ink shadow-[inset_0_-2px_0_var(--color-deep)]"
-                  : "text-mute hover:text-ink"
+                  ? "bg-gradient-to-b from-transparent to-[#e4f6e8] text-brand after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand"
+                  : "text-ink/80 hover:text-ink"
               }`
             }
           >
@@ -116,56 +104,6 @@ export default function GroupHeader({ group, members, isAdmin, onRenamed }) {
           </NavLink>
         ))}
       </nav>
-
-      <Modal
-        open={dialog === "rename"}
-        title="Rename group"
-        onClose={() => setDialog(null)}
-      >
-        <form onSubmit={handleRename} className="flex flex-col gap-4" noValidate>
-          <Input
-            id="rename-group"
-            label="Group name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError("");
-            }}
-            error={error}
-            autoFocus
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setDialog(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              Save
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        open={dialog === "delete"}
-        title={`Delete ${group.name}?`}
-        onClose={() => setDialog(null)}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
-              Keep group
-            </Button>
-            <Button variant="danger" loading={saving} onClick={handleDelete}>
-              Delete group
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-mute">
-          The group disappears for every member. Its expenses and settlements
-          stay in the database.
-        </p>
-        {error && <p className="text-xs font-semibold text-danger">{error}</p>}
-      </Modal>
     </header>
   );
 }

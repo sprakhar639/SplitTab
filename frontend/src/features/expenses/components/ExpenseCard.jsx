@@ -20,14 +20,14 @@ function myPosition(expense, myId) {
 
   if (balance > 0) {
     return {
-      label: `you lent ${formatCurrency(balance)}`,
+      label: `You will get back ${formatCurrency(balance)}`,
       tone: "text-success",
     };
   }
 
   if (balance < 0) {
     return {
-      label: `you owe ${formatCurrency(Math.abs(balance))}`,
+      label: `You need to pay ${formatCurrency(Math.abs(balance))}`,
       tone: "text-danger",
     };
   }
@@ -81,7 +81,7 @@ export default function ExpenseCard({
         </p>
 
         <p className="text-xs text-mute">
-          {memberName(members, expense.paidBy.id, myId)} paid{" "}
+          {memberName(members, expense.paidBy.id, myId)} paid · split between{" "}
           {expense.splits.length}{" "}
           {expense.splits.length === 1 ? "person" : "people"}
           {groupName && ` · ${groupName}`}

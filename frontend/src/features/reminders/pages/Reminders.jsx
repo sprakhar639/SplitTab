@@ -1,6 +1,8 @@
+import PageHeader, {
+  MobileTopBar,
+} from "../../../shared/components/PageHeader";
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowLeft,
   Bell,
   CalendarClock,
   ChartNoAxesCombined,
@@ -238,7 +240,13 @@ export default function Reminders() {
   }
 
   if (!data) {
-    return <Loader label="Loading reminders and outstanding balances..." />;
+    return (
+      <>
+        <MobileTopBar />
+        <PageHeader title="Reminders" />
+        <Loader label="Loading reminders and outstanding balances..." />
+      </>
+    );
   }
 
   // ==========================================
@@ -248,14 +256,12 @@ export default function Reminders() {
   if (editor) {
     return (
       <div className="flex flex-col gap-5">
-        <button
-          type="button"
-          onClick={() => setEditor(null)}
-          className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-mute hover:text-deep"
-        >
-          <ArrowLeft size={16} />
-          Back to reminders
-        </button>
+        <MobileTopBar />
+        <div className="hidden md:-mb-9 md:block">
+          <PageHeader
+            title={editor.mode === "edit" ? "Edit reminder" : "Create reminder"}
+          />
+        </div>
 
         <ReminderForm
           key={editor.reminder?.id ?? "new-settle-up-reminder"}
@@ -282,31 +288,31 @@ export default function Reminders() {
   // ==========================================
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-5 md:-mb-6 md:gap-4">
       {/* Page Header */}
 
-      <header>
+      <header className="md:hidden">
+        <MobileTopBar />
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">
           Reminders
         </h1>
-
         <p className="mt-1 text-sm text-mute">
           Choose what SplitTab should remind you about.
         </p>
       </header>
 
+      {/* -mb-5 cancels the column gap, since the header has its own margin. */}
+      <div className="hidden md:-mb-4 md:block">
+        <PageHeader
+          title="Reminders"
+          subtitle="Choose what SplitTab should remind you about."
+        />
+      </div>
+
       {/* Reminder Types */}
 
       <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-extrabold text-ink">Reminder types</h2>
-
-          <p className="text-sm text-mute">
-            Start with a reminder that fits what you need.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {REMINDER_TYPES.map((type) => {
             const Icon = TYPE_ICONS[type.value] ?? CalendarClock;
 
@@ -323,13 +329,13 @@ export default function Reminders() {
                     });
                   }
                 }}
-                className={`flex min-h-48 flex-col items-start rounded-xl border bg-white p-5 text-left transition ${
+                className={`flex min-h-44 flex-col items-start rounded-xl border bg-white p-5 md:min-h-0 md:p-4 text-left transition ${
                   type.available
                     ? "border-line hover:-translate-y-0.5 hover:border-deep/40 hover:shadow-sm"
                     : "cursor-not-allowed border-line opacity-65"
                 }`}
               >
-                <span className="mb-4 grid size-11 place-items-center rounded-xl bg-mint/30 text-deep">
+                <span className="mb-4 grid size-11 place-items-center md:mb-2 md:size-9 rounded-xl bg-mint/30 text-deep">
                   <Icon size={21} />
                 </span>
 
@@ -352,7 +358,7 @@ export default function Reminders() {
                 </span>
 
                 {type.available && (
-                  <span className="mt-auto pt-4 text-xs font-bold text-deep">
+                  <span className="mt-auto pt-4 md:pt-2 text-xs font-bold text-deep">
                     Set up reminder →
                   </span>
                 )}
@@ -399,8 +405,8 @@ export default function Reminders() {
             ))}
           </ul>
         ) : (
-          <div className="rounded-xl border border-dashed border-line bg-white px-5 py-10 text-center">
-            <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl bg-mint/30 text-deep">
+          <div className="rounded-xl border border-dashed border-line bg-white px-5 py-10 text-center md:py-4">
+            <span className="mx-auto mb-3 grid size-11 place-items-center md:hidden rounded-xl bg-mint/30 text-deep">
               <Bell size={20} />
             </span>
 
@@ -418,9 +424,8 @@ export default function Reminders() {
       {/* Information */}
 
       <p className="text-xs text-mute">
-        Outstanding balances are combined across your groups by person. Reminder
-        settings are saved locally in this version. Actual email or message
-        delivery requires the backend scheduler.
+        Reminders are saved only in this browser. Email and messages aren't sent
+        yet.
       </p>
 
       {/* Delete Confirmation */}

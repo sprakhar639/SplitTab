@@ -8,8 +8,7 @@ export const REMINDER_TYPES = [
   {
     value: "SETTLE_UP",
     label: "Settle-up Nudge",
-    description:
-      "Remind yourself about people you owe and notify people who owe you.",
+    description: "Remind yourself to pay, or ask others to pay you.",
     available: true,
     defaults: {
       frequency: "WEEKLY",
@@ -148,18 +147,18 @@ export function describeReminder(reminder) {
   const directions = [];
 
   if (reminder.remindOthersEnabled) {
-    directions.push("Remind people who owe me");
+    directions.push("Ask others to pay me");
   }
 
   if (reminder.remindMeEnabled) {
-    directions.push("Remind me about people I owe");
+    directions.push("Remind me to pay");
   }
 
   if (!reminder.remindOthersEnabled && !reminder.remindMeEnabled) {
     if (reminder.direction === "I_OWE") {
-      directions.push("Remind me about people I owe");
+      directions.push("Remind me to pay");
     } else if (reminder.direction === "OWED_TO_ME") {
-      directions.push("Remind people who owe me");
+      directions.push("Ask others to pay me");
     }
   }
 

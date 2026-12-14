@@ -39,13 +39,8 @@ export default function GroupLayout() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <GroupHeader
-        group={group}
-        members={members}
-        isAdmin={isAdmin}
-        onRenamed={(name) => setGroup({ name })}
-      />
+    <div className="flex flex-col gap-4 md:-mt-4">
+      <GroupHeader group={group} members={members} />
 
       <Outlet
         context={{

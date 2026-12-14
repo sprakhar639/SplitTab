@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 
@@ -8,12 +9,14 @@ import formatCurrency from "../../../shared/utils/formatCurrency";
 import { memberName } from "../../../shared/utils/members";
 import { getExpenses } from "../../expenses/expense.service";
 import { getSettlements } from "../../settlements/settlement.service";
-import { getMemberNetBalances } from "../balance.service";
+import { getMemberNetBalances, getSimplifiedDebts } from "../balance.service";
 import BalanceCard from "../components/BalanceCard";
 import useMyBalance from "../hooks/useMyBalance";
 
 function GroupBalancesList({ groupId, members, myId }) {
   const [nets, setNets] = useState(null);
+  const [history, setHistory] = useState({ expenses: [], settlements: [] });
+  const [showWhy, setShowWhy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -45,6 +48,7 @@ function GroupBalancesList({ groupId, members, myId }) {
 
         if (!cancelled) {
           setNets(calculatedBalances);
+          setHistory({ expenses, settlements });
         }
       } catch (err) {
         if (!cancelled) {
@@ -65,16 +69,57 @@ function GroupBalancesList({ groupId, members, myId }) {
     };
   }, [groupId, members, retryCount]);
 
-  const largest = Math.max(
-    1,
-    ...(nets ?? []).map((net) => Math.abs(net.amount)),
-  );
+  const rows = getSimplifiedDebts(nets ?? []);
+  const largest = Math.max(1, ...rows.map((item) => item.amount));
+
+  // "Why this amount?": only the current user's own expenses and payments.
+  const lines = [];
+
+  for (const expense of history.expenses) {
+    const paid = expense.paidBy.id === myId ? expense.amount : 0;
+    const share =
+      expense.splits.find((split) => split.userId === myId)?.amount ?? 0;
+
+    if (paid || share) {
+      lines.push({
+        key: `e-${expense.id}`,
+        label: expense.description || "Expense",
+        paid,
+        share,
+        result: paid - share,
+      });
+    }
+  }
+
+  for (const payment of history.settlements) {
+    const sent = payment.fromUserId === myId;
+    if (!sent && payment.toUserId !== myId) continue;
+
+    const other = memberName(
+      members,
+      sent ? payment.toUserId : payment.fromUserId,
+      myId,
+    );
+
+    lines.push({
+      key: `s-${payment.id}`,
+      label: sent ? `You paid ${other}` : `${other} paid you`,
+      result: sent ? payment.amount : -payment.amount,
+    });
+  }
+
+  const total = lines.reduce((sum, line) => sum + line.result, 0);
+  const signed = (value) =>
+    `${value < -0.004 ? "−" : value > 0.004 ? "+" : ""}${formatCurrency(Math.abs(value))}`;
 
   return (
     <div className="rounded-xl border border-line bg-white">
-      <h2 className="border-b border-line px-4 py-3 text-sm font-extrabold">
-        Who's up, who's down
-      </h2>
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="font-extrabold">Who pays whom</h2>
+        <p className="text-xs text-mute">
+          We combine debts so you make fewer payments.
+        </p>
+      </div>
 
       {loading ? (
         <Loader label="Working out balances…" />
@@ -94,54 +139,116 @@ function GroupBalancesList({ groupId, members, myId }) {
         <p className="px-4 py-6 text-center text-sm text-mute">
           Unable to load balances.
         </p>
-      ) : nets.length === 0 ? (
+      ) : rows.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-mute">
-          No member balances available.
+          Everyone is settled up.
         </p>
       ) : (
         <ul className="divide-y divide-line">
-          {nets.map(({ userId, amount }) => {
-            const name = memberName(members, userId, myId);
+          {rows.map(({ from, to, amount }) => {
+            const fromName = memberName(members, from, myId);
+            const toName = memberName(members, to, myId);
 
-            const tone =
-              amount > 0
-                ? "text-success"
-                : amount < 0
-                  ? "text-danger"
-                  : "text-mute";
+            // Red when you pay, green otherwise.
+            const paying = from === myId;
 
             return (
               <li
-                key={userId}
+                key={`${from}-${to}`}
                 className="grid grid-cols-[32px_1fr_auto] items-center gap-3 px-4 py-3"
               >
-                <Avatar name={name} id={userId} />
+                <Avatar name={fromName} id={from} />
 
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold">{name}</span>
+                  <span className="text-sm font-semibold">
+                    {fromName}
+                    <ArrowRight
+                      role="img"
+                      aria-label="pays"
+                      className={`mx-1.5 inline size-4 align-[-3px] ${
+                        paying ? "text-danger" : "text-success"
+                      }`}
+                    />
+                    {toName}
+                  </span>
 
                   <span className="h-1.5 overflow-hidden rounded-full bg-canvas">
                     <span
                       className={`block h-full rounded-full ${
-                        amount >= 0 ? "bg-success" : "bg-danger"
+                        paying ? "bg-danger" : "bg-success"
                       }`}
-                      style={{
-                        width: `${(Math.abs(amount) / largest) * 100}%`,
-                      }}
+                      style={{ width: `${(amount / largest) * 100}%` }}
                     />
                   </span>
                 </div>
 
                 <span
-                  className={`text-right text-sm font-bold tabular-nums ${tone}`}
+                  className={`text-right text-sm font-bold tabular-nums ${
+                    paying ? "text-danger" : "text-success"
+                  }`}
                 >
-                  {amount > 0 ? "gets back " : amount < 0 ? "owes " : ""}
-                  {amount === 0 ? "settled" : formatCurrency(Math.abs(amount))}
+                  {formatCurrency(amount)}
                 </span>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {!loading && !error && lines.length > 0 && (
+        <div className="border-t border-line px-4 py-3">
+          <button
+            type="button"
+            aria-expanded={showWhy}
+            onClick={() => setShowWhy((prev) => !prev)}
+            className="text-sm font-bold text-brand hover:underline"
+          >
+            {showWhy ? "Hide my calculation" : "Why this amount?"}
+          </button>
+
+          {showWhy && (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-sm tabular-nums">
+                <thead className="text-xs text-mute">
+                  <tr>
+                    <th className="py-1 text-left font-semibold">Expense</th>
+                    <th className="text-right font-semibold">You paid</th>
+                    <th className="text-right font-semibold">Your share</th>
+                    <th className="text-right font-semibold">Result</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {lines.map((line) => (
+                    <tr key={line.key}>
+                      <td className="py-1.5">{line.label}</td>
+                      <td className="text-right">
+                        {line.paid === undefined
+                          ? ""
+                          : formatCurrency(line.paid)}
+                      </td>
+                      <td className="text-right">
+                        {line.share === undefined
+                          ? ""
+                          : formatCurrency(line.share)}
+                      </td>
+                      <td className="text-right font-bold">
+                        {signed(line.result)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <p className="mt-2 text-sm font-bold">
+                {total < -0.004
+                  ? `In total, you need to pay ${formatCurrency(-total)}.`
+                  : total > 0.004
+                    ? `In total, you will get back ${formatCurrency(total)}.`
+                    : "You're settled up in this group."}
+              </p>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

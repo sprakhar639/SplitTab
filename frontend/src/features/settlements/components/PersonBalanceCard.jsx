@@ -6,12 +6,27 @@ import Icon from "../../../shared/components/Icon";
 import formatCurrency from "../../../shared/utils/formatCurrency";
 
 function amountLabel(amount) {
-  if (amount > 0) return { text: `owes you ${formatCurrency(amount)}`, tone: "text-success" };
-  if (amount < 0) return { text: `you owe ${formatCurrency(-amount)}`, tone: "text-danger" };
+  if (amount > 0)
+    return {
+      text: `will pay you ${formatCurrency(amount)}`,
+      tone: "text-success",
+    };
+  if (amount < 0)
+    return {
+      text: `you need to pay ${formatCurrency(-amount)}`,
+      tone: "text-danger",
+    };
   return { text: "settled up", tone: "text-mute" };
 }
 
-export default function PersonBalanceCard({ person, expanded, busy, onToggle, onSettle, onRemind }) {
+export default function PersonBalanceCard({
+  person,
+  expanded,
+  busy,
+  onToggle,
+  onSettle,
+  onRemind,
+}) {
   const net = amountLabel(person.net);
   const groupCount = person.groups.length;
   const panelId = `person-${person.id}-groups`;
@@ -24,16 +39,23 @@ export default function PersonBalanceCard({ person, expanded, busy, onToggle, on
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{person.name}</p>
           <p className="truncate text-xs text-mute">
-            {person.email} · {groupCount} shared {groupCount === 1 ? "group" : "groups"}
+            {person.email} · {groupCount} shared{" "}
+            {groupCount === 1 ? "group" : "groups"}
           </p>
         </div>
 
         <div className="text-right">
           <p className="text-[10.5px] font-extrabold tracking-widest text-mute uppercase">
-            {person.net > 0 ? "Owes you" : person.net < 0 ? "You owe" : "Balance"}
+            {person.net > 0
+              ? "Will pay you"
+              : person.net < 0
+                ? "You need to pay"
+                : "Balance"}
           </p>
           <p className={`text-lg font-extrabold tabular-nums ${net.tone}`}>
-            {person.net === 0 ? "Settled" : formatCurrency(Math.abs(person.net))}
+            {person.net === 0
+              ? "Settled"
+              : formatCurrency(Math.abs(person.net))}
           </p>
         </div>
 
@@ -52,7 +74,10 @@ export default function PersonBalanceCard({ person, expanded, busy, onToggle, on
             aria-label={`${expanded ? "Hide" : "Show"} groups with ${person.name}`}
             className="rounded-lg p-2 text-mute transition hover:bg-canvas hover:text-ink"
           >
-            <Icon name="chevron" className={`size-4 transition ${expanded ? "rotate-180" : ""}`} />
+            <Icon
+              name="chevron"
+              className={`size-4 transition ${expanded ? "rotate-180" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -62,11 +87,19 @@ export default function PersonBalanceCard({ person, expanded, busy, onToggle, on
           {person.groups.map(({ group, amount }) => {
             const label = amountLabel(amount);
             return (
-              <li key={group.id} className="flex items-center justify-between gap-3 px-4 py-2.5 pl-[4.25rem] text-sm">
-                <Link to={`/groups/${group.id}/settle`} className="truncate font-semibold hover:text-deep hover:underline">
+              <li
+                key={group.id}
+                className="flex items-center justify-between gap-3 px-4 py-2.5 pl-[4.25rem] text-sm"
+              >
+                <Link
+                  to={`/groups/${group.id}/settle`}
+                  className="truncate font-semibold hover:text-deep hover:underline"
+                >
                   {group.name}
                 </Link>
-                <span className={`tabular-nums ${label.tone}`}>{label.text}</span>
+                <span className={`tabular-nums ${label.tone}`}>
+                  {label.text}
+                </span>
               </li>
             );
           })}

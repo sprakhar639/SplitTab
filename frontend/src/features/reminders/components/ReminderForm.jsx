@@ -24,9 +24,16 @@ const FREQUENCIES = [
 // SEARCHABLE PEOPLE SELECTOR
 // ============================================
 
-function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
+function PersonPicker({
+  people = [],
+  selectedIds = [],
+  onChange,
+  label,
+  direction,
+  error,
+}) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   const filteredPeople = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -71,6 +78,11 @@ function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
       <label className="block text-xs font-bold text-ink">
         {label}
         <span className="text-danger"> *</span>
+        {error && (
+          <span role="alert" className="ml-2 font-semibold text-danger">
+            Select at least one person.
+          </span>
+        )}
       </label>
 
       <div className="overflow-hidden rounded-xl border border-line bg-white">
@@ -103,7 +115,7 @@ function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
         {/* People List */}
 
         {open && (
-          <div className="max-h-64 overflow-y-auto">
+          <div className="max-h-64 overflow-y-auto md:max-h-[13.5rem]">
             {/* Select All */}
 
             <label className="flex cursor-pointer items-center gap-3 border-b border-line bg-mint/20 px-3 py-2.5 text-sm font-bold hover:bg-mint/30">
@@ -117,7 +129,8 @@ function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
               <span>Select All</span>
 
               <span className="text-xs font-normal text-mute">
-                ({filteredPeople.length} people)
+                ({filteredPeople.length}{" "}
+                {filteredPeople.length === 1 ? "person" : "people"})
               </span>
             </label>
 
@@ -153,21 +166,26 @@ function PersonPicker({ people = [], selectedIds = [], onChange, label }) {
                     </span>
 
                     <span className="whitespace-nowrap rounded-full bg-mint/30 px-2 py-1 text-[10px] font-bold text-deep">
+                      {direction === "in" ? "pays you " : "you pay "}
                       {formatCurrency(person.amount)}
                     </span>
                   </label>
                 );
               })
             ) : (
-              <p className="px-3 py-8 text-center text-xs text-mute">
-                No matching people found.
+              <p className="px-3 py-8 text-center text-xs md:py-4 text-mute">
+                {query
+                  ? "No matching people found."
+                  : direction === "in"
+                    ? "No one needs to pay you."
+                    : "You don't need to pay anyone."}
               </p>
             )}
           </div>
         )}
       </div>
 
-      <p className="text-right text-xs text-mute">
+      <p className="text-right text-xs text-mute md:hidden">
         {selectedIds.length} selected
       </p>
     </div>
@@ -188,6 +206,8 @@ function ReminderPanel({
   selectedIds,
   onSelectionChange,
   label,
+  direction,
+  error,
 }) {
   return (
     <section className="h-full overflow-hidden rounded-xl border border-line bg-white">
@@ -227,13 +247,15 @@ function ReminderPanel({
 
       {/* Body */}
 
-      <div className="p-4">
+      <div className="p-4 md:p-3">
         {enabled ? (
           <PersonPicker
             people={people}
             selectedIds={selectedIds}
             onChange={onSelectionChange}
             label={label}
+            direction={direction}
+            error={error}
           />
         ) : (
           <p className="py-4 text-sm text-mute">This reminder is turned off.</p>
@@ -343,12 +365,12 @@ export default function ReminderForm({
   return (
     <form
       onSubmit={submit}
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5 md:-mb-6 md:gap-3"
       noValidate
     >
       {/* Page Header */}
 
-      <header>
+      <header className="md:hidden">
         <div className="mb-2">
           <button
             type="button"
@@ -375,8 +397,8 @@ export default function ReminderForm({
       {/* REMINDER SCHEDULE */}
       {/* ================================== */}
 
-      <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
-        <div className="mb-4 flex items-center gap-2">
+      <section className="rounded-xl border border-line bg-white p-4 sm:p-5 md:!p-3">
+        <div className="mb-4 flex items-center gap-2 md:hidden">
           <CalendarDays size={19} className="text-deep" />
 
           <h2 className="font-extrabold text-ink">Reminder Schedule</h2>
@@ -438,49 +460,41 @@ export default function ReminderForm({
       {/* SIDE-BY-SIDE REMINDER PANELS */}
       {/* ================================== */}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 md:gap-3">
         {/* REMIND OTHERS */}
 
         <div className="min-w-0">
           <ReminderPanel
-            title="Remind Others"
-            description="Send reminders to people who currently owe you money."
+            title="Others pay you"
+            description="Remind people who need to pay you."
             icon={Send}
             enabled={remindOthersEnabled}
             onEnabledChange={setRemindOthersEnabled}
             people={peopleWhoOweMe}
             selectedIds={othersSelected}
             onSelectionChange={setOthersSelected}
-            label="Select people to remind"
+            label="Who should get a reminder?"
+            direction="in"
+            error={errors.others}
           />
-
-          {errors.others && (
-            <p className="mt-2 text-xs font-semibold text-danger">
-              {errors.others}
-            </p>
-          )}
         </div>
 
         {/* REMIND ME */}
 
         <div className="min-w-0">
           <ReminderPanel
-            title="Remind Me"
-            description="Get reminders about people you currently owe money to."
+            title="You pay others"
+            description="Remind me about money I need to pay."
             icon={Bell}
             enabled={remindMeEnabled}
             onEnabledChange={setRemindMeEnabled}
             people={peopleIOwe}
             selectedIds={meSelected}
             onSelectionChange={setMeSelected}
-            label="Select people whose balances you owe"
+            label="Who do you need to pay?"
+            direction="out"
+            error={errors.me}
           />
-
-          {errors.me && (
-            <p className="mt-2 text-xs font-semibold text-danger">
-              {errors.me}
-            </p>
-          )}
         </div>
       </div>
 
@@ -496,7 +510,7 @@ export default function ReminderForm({
       {/* FOOTER ACTIONS */}
       {/* ================================== */}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4 pb-3">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4 pb-3 md:pt-2 md:pb-0">
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

@@ -83,7 +83,7 @@ export default function ExpenseDetails() {
           Groups
         </Link>{" "}
         /{" "}
-        <Link to={`/groups/${groupId}`} className="hover:text-deep">
+        <Link to={`/groups/${groupId}/expenses`} className="hover:text-deep">
           {group.name}
         </Link>{" "}
         / Expense
@@ -124,7 +124,7 @@ export default function ExpenseDetails() {
                   setNotice("Expense updated");
                 }}
                 onDeleted={() =>
-                  navigate(`/groups/${groupId}`, {
+                  navigate(`/groups/${groupId}/expenses`, {
                     state: {
                       message: `Expense “${expense.description || "Expense"}” deleted`,
                     },

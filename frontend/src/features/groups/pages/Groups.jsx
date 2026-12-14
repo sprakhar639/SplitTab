@@ -1,92 +1,140 @@
-import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
-import Button from "../../../shared/components/Button";
+import FilterChips from "../../../shared/components/FilterChips";
 import Loader from "../../../shared/components/Loader";
+import { EmptyState, ErrorNotice } from "../../../shared/components/Notice";
+import PageHeader, { MobileTopBar } from "../../../shared/components/PageHeader";
+import SearchInput from "../../../shared/components/SearchInput";
+import { computeStats, sameId } from "../../overview/overview.utils";
 import CreateGroupModal from "../components/CreateGroupModal";
 import GroupCard from "../components/GroupCard";
-import { getCreatedGroups, getMyGroups } from "../group.service";
 
-const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "created", label: "Owned by me" },
-];
+function CreateButton({ onClick, className = "" }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`st-primary inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-bold transition active:scale-[0.98] ${className}`}
+    >
+      <Plus className="size-5" strokeWidth={2} />
+      Create Group
+    </button>
+  );
+}
 
 export default function Groups() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const myId = user?.id ?? null;
 
-  const [groups, setGroups] = useState({ all: [], created: [] });
+  const { data, error, refresh } = useOverview();
+
   const [filter, setFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
-  useEffect(() => {
-    Promise.all([getMyGroups(), getCreatedGroups()])
-      .then(([all, created]) => setGroups({ all, created }))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const stats = useMemo(() => (data && myId ? computeStats(data, myId) : null), [data, myId]);
 
-  const visible = groups[filter];
+  const all = useMemo(() => data?.groups ?? [], [data]);
+  const owned = useMemo(() => all.filter((group) => sameId(group.createdById, myId)), [all, myId]);
+  const shared = useMemo(() => all.filter((group) => !sameId(group.createdById, myId)), [all, myId]);
+
+  const pools = { all, owned, shared };
+  const q = query.trim().toLowerCase();
+  const visible = pools[filter].filter((group) => !q || group.name.toLowerCase().includes(q));
+
+  const chips = [
+    { key: "all", label: `All (${all.length})` },
+    { key: "owned", label: `Owned by me (${owned.length})` },
+    { key: "shared", label: `Shared with me (${shared.length})` },
+  ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="page-heading page-heading--groups flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="page-heading__copy">
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            Your groups
-          </h1>
+    <div className="flex flex-col">
+      <MobileTopBar />
+
+      {/* Phone title row */}
+      <div className="mb-4 flex items-start justify-between gap-3 md:hidden">
+        <div className="min-w-0">
+          <h1 className="text-[34px] font-extrabold leading-none tracking-tight">Groups</h1>
+          <p className="mt-2 text-[14.5px] text-mute">Manage shared expenses with your people</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>+ New group</Button>
+        <CreateButton onClick={() => setCreateOpen(true)} className="mt-1 shrink-0 !px-4" />
       </div>
 
-      <div className="flex gap-2">
-        {FILTERS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setFilter(item.key)}
-            aria-pressed={filter === item.key}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-              filter === item.key
-                ? "border-deep bg-deep text-white"
-                : "border-line bg-white text-mute hover:text-ink"
-            }`}
-          >
-            {item.label} · {groups[item.key].length}
-          </button>
-        ))}
+      <PageHeader title="Groups" subtitle="Manage shared expenses with your people.">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search groups…"
+          className="w-[300px] max-w-[32vw]"
+        />
+      </PageHeader>
+
+      {/* Phone search */}
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Search groups…"
+        className="mb-4 md:hidden"
+      />
+
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <FilterChips items={chips} value={filter} onChange={setFilter} />
+        <div className="hidden shrink-0 md:block">
+          <CreateButton onClick={() => setCreateOpen(true)} />
+        </div>
       </div>
 
-      {loading ? (
-        <Loader label="Loading groups…" />
-      ) : error ? (
-        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
-          {error}
-        </p>
+      {!data ? (
+        error ? (
+          <ErrorNotice message={error} onRetry={refresh} />
+        ) : (
+          <Loader label="Loading groups…" />
+        )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((group) => (
-            <GroupCard key={group.id} group={group} myId={user?.id ?? null} />
-          ))}
+        <div className="flex flex-col gap-4">
+          {error && <ErrorNotice message={error} onRetry={refresh} />}
 
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="grid min-h-28 place-items-center rounded-xl border-2 border-dashed border-line text-sm font-bold text-mute transition hover:border-deep/40 hover:text-deep"
-          >
-            + Create a group
-          </button>
+          {all.length === 0 ? (
+            <EmptyState
+              title="No groups yet"
+              action={
+                <CreateButton onClick={() => setCreateOpen(true)} className="mt-2" />
+              }
+            >
+              Create a group for your next trip, flat or night out.
+            </EmptyState>
+          ) : visible.length === 0 ? (
+            <EmptyState title="No groups match">
+              Try a different search or filter.
+            </EmptyState>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {visible.map((group) => (
+                <GroupCard
+                  key={group.id}
+                  group={group}
+                  balance={stats.groupBalances.get(group.id) ?? 0}
+                  showAddExpense
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       <CreateGroupModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        onCreated={(group) => navigate(`/groups/${group.id}/members`)}
+        onCreated={(group) => {
+          setCreateOpen(false);
+          navigate(`/groups/${group.id}/members`);
+        }}
       />
     </div>
   );

@@ -12,7 +12,7 @@ export default function AddExpense() {
   async function handleSubmit(payload) {
     const expense = await createExpense(groupId, payload);
 
-    navigate(`/groups/${groupId}`, {
+    navigate(`/groups/${groupId}/expenses`, {
       state: {
         message: `Expense “${expense.description || "Expense"}” saved`,
       },
@@ -30,7 +30,7 @@ export default function AddExpense() {
           members={members}
           myId={myId}
           onSubmit={handleSubmit}
-          onCancel={() => navigate(`/groups/${groupId}`)}
+          onCancel={() => navigate(`/groups/${groupId}/expenses`)}
         />
       </div>
     </div>

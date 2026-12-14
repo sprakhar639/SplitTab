@@ -1,14 +1,31 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { ChevronRight, ListFilter, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
+import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
-import Loader from "../../../shared/components/Loader";
+import FilterChips from "../../../shared/components/FilterChips";
 import GlassSelect from "../../../shared/components/GlassSelect";
-import formatCurrency from "../../../shared/utils/formatCurrency";
-import formatDate from "../../../shared/utils/formatDate";
-import { memberName } from "../../../shared/utils/members";
-import ExpenseCard from "../components/ExpenseCard";
-import { getAllExpenses } from "../expense.service";
+import Loader from "../../../shared/components/Loader";
+import { EmptyState, ErrorNotice } from "../../../shared/components/Notice";
+import PageHeader, {
+  MobileTopBar,
+} from "../../../shared/components/PageHeader";
+import SearchInput from "../../../shared/components/SearchInput";
+import { ActivityTile } from "../../../shared/components/Tiles";
+import { formatRupees } from "../../../shared/utils/formatCurrency";
+import {
+  dayKey,
+  longDate,
+  relativeDay,
+} from "../../../shared/utils/formatDate";
+import { buildActivity } from "../../overview/overview.utils";
+
+const TYPES = [
+  { key: "all", label: "All" },
+  { key: "expense", label: "Expenses" },
+  { key: "settlement", label: "Settlements" },
+];
 
 const INVOLVEMENT = [
   { value: "", label: "Everything" },
@@ -24,71 +41,25 @@ const RANGES = [
   { value: "month", label: "This month" },
 ];
 
-const GROUP_BY = [
-  { value: "date", label: "Date" },
-  { value: "group", label: "Group" },
-  { value: "payer", label: "Paid by" },
-  { value: "none", label: "None" },
-];
-
-const SORTS = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "amount", label: "Highest amount" },
-];
-
-const DEFAULTS = {
-  q: "",
-  group: "",
-  involvement: "",
-  range: "",
-  groupBy: "date",
-  sort: "newest",
-};
-const selectClass =
-  "rounded-xl border border-white/80 bg-white/60 px-3 py-2.5 text-sm text-ink shadow-sm outline-none backdrop-blur-md transition-all duration-200 hover:bg-white/80 focus:border-deep/30 focus:bg-white focus:ring-2 focus:ring-mint/30";
-
-function sameId(a, b) {
-  return a != null && b != null && String(a) === String(b);
-}
-
-function myShare(expense, myId) {
-  return (
-    expense.splits.find((split) => sameId(split.userId, myId))?.amount ?? 0
-  );
-}
-
-function involvementOf(expense, myId) {
-  if (sameId(expense.paidBy.id, myId)) return "paid";
-  return myShare(expense, myId) > 0 ? "owe" : "none";
-}
-
 function rangeStart(range) {
   const now = new Date();
 
-  if (range === "month") {
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  }
-
-  if (range) {
-    return new Date(now.getTime() - Number(range) * 24 * 60 * 60 * 1000);
-  }
+  if (range === "month") return new Date(now.getFullYear(), now.getMonth(), 1);
+  if (range) return new Date(now.getTime() - Number(range) * 86400000);
 
   return null;
 }
 
-function sectionKey(expense, groupBy, myId) {
-  if (groupBy === "group") return expense.group.name;
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
 
-  if (groupBy === "payer") {
-    return memberName(expense.members, expense.paidBy.id, myId);
-  }
+function sectionTitle(value) {
+  const day = relativeDay(value);
 
-  if (groupBy === "date") {
-    return formatDate(expense.createdAt, { weekday: "short" });
-  }
-
-  return "All expenses";
+  return day === "Today" || day === "Yesterday"
+    ? `${day} · ${longDate(value)}`
+    : longDate(value);
 }
 
 export default function Expenses() {
@@ -96,56 +67,22 @@ export default function Expenses() {
   const myId = user?.id ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, refresh } = useOverview();
+  const [showFilters, setShowFilters] = useState(false);
 
-  const filters = Object.fromEntries(
-    Object.entries(DEFAULTS).map(([key, fallback]) => [
-      key,
-      searchParams.get(key) ?? fallback,
-    ]),
-  );
+  const q = searchParams.get("q") ?? "";
+  const type = searchParams.get("type") ?? "all";
+  const group = searchParams.get("group") ?? "";
+  const involvement = searchParams.get("involvement") ?? "";
+  const range = searchParams.get("range") ?? "";
 
-  const hasFilters = ["q", "group", "involvement", "range"].some(
-    (key) => filters[key],
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadExpenses() {
-      setError("");
-
-      try {
-        const result = await getAllExpenses();
-
-        if (!cancelled) {
-          setData(result);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err?.message || "Unable to load expenses.");
-        }
-      }
-    }
-
-    loadExpenses();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  function setFilter(key, value) {
+  function setParam(key, value, fallback = "") {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
 
-        if (value === DEFAULTS[key]) {
-          next.delete(key);
-        } else {
-          next.set(key, value);
-        }
+        if (value === fallback) next.delete(key);
+        else next.set(key, value);
 
         return next;
       },
@@ -154,279 +91,292 @@ export default function Expenses() {
   }
 
   function clearFilters() {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-
-        ["q", "group", "involvement", "range"].forEach((key) => {
-          next.delete(key);
-        });
-
-        return next;
-      },
-      { replace: true },
-    );
+    // Stay on the current tab.
+    setSearchParams(type === "all" ? {} : { type }, { replace: true });
   }
 
-  if (error) {
-    return (
-      <p className="rounded-xl border border-red-200/70 bg-red-50/70 px-4 py-3 text-sm font-semibold text-danger shadow-sm backdrop-blur-md">
-        {error}
-      </p>
-    );
-  }
+  const feed = useMemo(
+    () => (data && myId ? buildActivity(data, myId) : []),
+    [data, myId],
+  );
 
-  if (!data) {
-    return <Loader label="Loading expenses…" />;
-  }
+  const visible = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const start = rangeStart(range);
 
-  const query = filters.q.trim().toLowerCase();
-  const start = rangeStart(filters.range);
+    return feed
+      .filter((item) => type === "all" || item.kind === type)
+      .filter((item) => !group || String(item.groupId) === group)
+      .filter((item) => !involvement || item.involved === involvement)
+      .filter((item) => !start || new Date(item.createdAt) >= start)
+      .filter(
+        (item) =>
+          !needle ||
+          item.title.toLowerCase().includes(needle) ||
+          item.groupName.toLowerCase().includes(needle),
+      );
+  }, [feed, q, type, group, involvement, range]);
 
-  const visible = data.expenses
-    .filter(
-      (expense) => !filters.group || String(expense.group.id) === filters.group,
-    )
-    .filter(
-      (expense) =>
-        !query || (expense.description ?? "").toLowerCase().includes(query),
-    )
-    .filter(
-      (expense) =>
-        !filters.involvement ||
-        involvementOf(expense, myId) === filters.involvement,
-    )
-    .filter((expense) => !start || new Date(expense.createdAt) >= start)
-    .sort((a, b) => {
-      if (filters.sort === "amount") {
-        return b.amount - a.amount;
-      }
+  const totals = useMemo(
+    () =>
+      visible.reduce(
+        (sum, item) => {
+          if (item.kind === "expense") {
+            sum.total += item.amount;
+            sum.share += item.share;
+          }
 
-      const diff = new Date(b.createdAt) - new Date(a.createdAt);
+          return sum;
+        },
+        { total: 0, share: 0 },
+      ),
+    [visible],
+  );
 
-      return filters.sort === "oldest" ? -diff : diff;
-    });
+  const sections = useMemo(() => {
+    const map = new Map();
 
-  const sections = new Map();
+    for (const item of visible) {
+      const key = dayKey(item.createdAt);
+      const entry = map.get(key) ?? {
+        title: sectionTitle(item.createdAt),
+        items: [],
+      };
 
-  for (const expense of visible) {
-    const key = sectionKey(expense, filters.groupBy, myId);
+      entry.items.push(item);
+      map.set(key, entry);
+    }
 
-    sections.set(key, [...(sections.get(key) ?? []), expense]);
-  }
+    return [...map.values()];
+  }, [visible]);
 
-  const totals = visible.reduce(
-    (sum, expense) => {
-      const share = myShare(expense, myId);
-      const paidById = expense.paidBy.id;
+  // The All / Expenses / Settlements tabs are views, not filters.
+  const hasFilters = Boolean(q || group || involvement || range);
+  const activeFilterCount = [group, involvement, range].filter(Boolean).length;
 
-      sum.amount += expense.amount;
-
-      if (sameId(paidById, myId)) {
-        sum.lent += expense.amount - share;
-      } else {
-        sum.owe += share;
-      }
-
-      return sum;
-    },
-    { amount: 0, lent: 0, owe: 0 },
+  const filterToggle = (
+    <button
+      type="button"
+      onClick={() => setShowFilters((value) => !value)}
+      aria-expanded={showFilters}
+      className="st-primary relative inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl px-5 text-[15px] font-bold"
+    >
+      <ListFilter className="size-5" />
+      Filter
+      {activeFilterCount > 0 && (
+        <span className="grid size-5 place-items-center rounded-full bg-white text-[11px] font-extrabold text-brand">
+          {activeFilterCount}
+        </span>
+      )}
+    </button>
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Page heading */}
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Expenses</h1>
+    <div className="flex flex-col">
+      <MobileTopBar />
+
+      <div className="mb-4 md:hidden">
+        <h1 className="text-[34px] font-extrabold leading-none tracking-tight">
+          Activity
+        </h1>
+        <p className="mt-2 text-[14.5px] text-mute">
+          All your expenses and settlements in one place
+        </p>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-white/80 bg-white/60 p-5 shadow-[0_8px_32px_rgba(15,45,35,0.05)] backdrop-blur-xl">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-1">
-            <label htmlFor="expense-search" className="text-xs font-bold">
-              Search
-            </label>
-            <input
-              id="expense-search"
-              type="search"
-              value={filters.q}
-              onChange={(e) => setFilter("q", e.target.value)}
-              placeholder="Dinner, hotel…"
-              className={selectClass}
-            />
-          </div>
+      <PageHeader
+        title="Activity"
+        subtitle="All your expenses and settlements."
+      >
+        <SearchInput
+          value={q}
+          onChange={(value) => setParam("q", value)}
+          placeholder="Search transactions…"
+          className="w-[300px] max-w-[30vw]"
+        />
+        {filterToggle}
+      </PageHeader>
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor="expense-group" className="text-xs font-bold">
-              Group
-            </label>
-            <GlassSelect
-              id="expense-group"
-              ariaLabel="Group"
-              value={filters.group}
-              onChange={(value) => setFilter("group", value)}
-              options={[
+      {/* Phone search + filter */}
+      <div className="mb-4 flex items-center gap-3 md:hidden">
+        <SearchInput
+          value={q}
+          onChange={(value) => setParam("q", value)}
+          placeholder="Search transactions…"
+          className="min-w-0 flex-1"
+        />
+        {filterToggle}
+      </div>
+
+      {showFilters && (
+        <div className="st-card mb-4 grid gap-4 p-4 sm:grid-cols-3">
+          {[
+            {
+              id: "activity-group",
+              label: "Group",
+              value: group,
+              key: "group",
+              options: [
                 { value: "", label: "All groups" },
-                ...data.groups.map((group) => ({
-                  value: String(group.id),
-                  label: group.name,
+                ...(data?.groups ?? []).map((item) => ({
+                  value: String(item.id),
+                  label: item.name,
                 })),
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="expense-involvement" className="text-xs font-bold">
-              Your involvement
-            </label>
-            <GlassSelect
-              id="expense-involvement"
-              ariaLabel="Your involvement"
-              value={filters.involvement}
-              onChange={(value) => setFilter("involvement", value)}
-              options={INVOLVEMENT}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="expense-range" className="text-xs font-bold">
-              Date range
-            </label>
-            <GlassSelect
-              id="expense-range"
-              ariaLabel="Date range"
-              value={filters.range}
-              onChange={(value) => setFilter("range", value)}
-              options={RANGES}
-            />
-          </div>
+              ],
+            },
+            {
+              id: "activity-involvement",
+              label: "Your involvement",
+              value: involvement,
+              key: "involvement",
+              options: INVOLVEMENT,
+            },
+            {
+              id: "activity-range",
+              label: "Date range",
+              value: range,
+              key: "range",
+              options: RANGES,
+            },
+          ].map((field) => (
+            <div key={field.id} className="flex flex-col gap-2">
+              <label htmlFor={field.id} className="text-xs font-bold">
+                {field.label}
+              </label>
+              <GlassSelect
+                id={field.id}
+                ariaLabel={field.label}
+                value={field.value}
+                onChange={(value) => setParam(field.key, value)}
+                options={field.options}
+              />
+            </div>
+          ))}
         </div>
+      )}
+
+      {/* Totals */}
+      <div className="st-tile-green mb-5 grid grid-cols-2 divide-x divide-brand/10 p-1">
+        <div className="px-5 py-4">
+          <p className="text-[14px] font-medium text-ink/80">Total expenses</p>
+          <p className="mt-1 text-[28px] font-extrabold tracking-tight text-brand">
+            {formatRupees(totals.total)}
+          </p>
+        </div>
+        <div className="px-5 py-4">
+          <p className="text-[14px] font-medium text-ink/80">Your share</p>
+          <p className="mt-1 text-[28px] font-extrabold tracking-tight text-brand">
+            {formatRupees(totals.share)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <FilterChips
+          items={TYPES}
+          value={type}
+          onChange={(value) => setParam("type", value, "all")}
+        />
 
         {hasFilters && (
           <button
             type="button"
             onClick={clearFilters}
-            className="self-start text-xs font-bold text-deep transition hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-bold text-brand hover:underline"
           >
-            Clear filters
+            <X className="size-4" /> Clear filters
           </button>
         )}
       </div>
 
-      {/* Summary cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
-          <p className="text-xs font-bold text-mute">Total expenses</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums">
-            {formatCurrency(totals.amount)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
-          <p className="text-xs font-bold text-mute">You lent</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums text-success">
-            {formatCurrency(totals.lent)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_28px_rgba(15,45,35,0.05)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
-          <p className="text-xs font-bold text-mute">Your share</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums text-danger">
-            {formatCurrency(totals.owe)}
-          </p>
-        </div>
-      </div>
-
-      {/* Expense count and sorting */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-bold">
-          {visible.length} {visible.length === 1 ? "expense" : "expenses"}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="expense-group-by" className="text-xs font-semibold">
-            Group by
-          </label>
-          <GlassSelect
-            id="expense-group-by"
-            ariaLabel="Group by"
-            value={filters.groupBy}
-            onChange={(value) => setFilter("groupBy", value)}
-            options={GROUP_BY}
-          />
-
-          <label htmlFor="expense-sort" className="text-xs font-semibold">
-            Sort
-          </label>
-          <GlassSelect
-            id="expense-sort"
-            ariaLabel="Sort expenses"
-            value={filters.sort}
-            onChange={(value) => setFilter("sort", value)}
-            options={SORTS}
-          />
-        </div>
-      </div>
-
-      {/* Expense groups */}
-      {visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white/40 p-10 text-center backdrop-blur-md">
-          <p className="text-sm font-semibold text-mute">No expenses found.</p>
-
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-2 text-xs font-bold text-deep hover:underline"
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
+      {!data ? (
+        error ? (
+          <ErrorNotice message={error} onRetry={refresh} />
+        ) : (
+          <Loader label="Loading activity…" />
+        )
       ) : (
         <div className="flex flex-col gap-5">
-          {[...sections.entries()].map(([title, expenses]) => {
-            const sectionTotal = expenses.reduce(
-              (total, expense) => total + expense.amount,
-              0,
-            );
+          {error && <ErrorNotice message={error} onRetry={refresh} />}
 
-            return (
-              <section
-                key={title}
-                className="overflow-hidden rounded-2xl border border-white/80 bg-white/60 shadow-[0_8px_32px_rgba(15,45,35,0.06)] backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_12px_40px_rgba(15,45,35,0.10)]"
-              >
-                <div className="flex items-center justify-between gap-3 border-b border-white/80 bg-white/45 px-5 py-4 backdrop-blur-md">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-mute">
-                    {filters.groupBy !== "none" ? title : "All expenses"} ·{" "}
-                    {expenses.length}
-                  </h2>
+          {sections.length === 0 ? (
+            <EmptyState
+              title={
+                hasFilters
+                  ? "Nothing matches"
+                  : type === "all"
+                    ? "No activity yet"
+                    : "Nothing here yet"
+              }
+            >
+              {hasFilters
+                ? "Try a different search or clear the filters."
+                : "Expenses and settlements will show up here."}
+            </EmptyState>
+          ) : (
+            sections.map((section) => (
+              <section key={section.title}>
+                <h2 className="mb-2 px-1 text-[15px] font-semibold text-ink/80">
+                  {section.title}
+                </h2>
 
-                  <span className="text-xs font-extrabold tabular-nums text-mute">
-                    {formatCurrency(sectionTotal)}
-                  </span>
-                </div>
+                <ul className="st-card divide-y divide-black/[0.06] overflow-hidden">
+                  {section.items.map((item) => {
+                    const income =
+                      item.kind === "settlement" && item.direction === "in";
+                    const subtitle =
+                      item.kind === "expense"
+                        ? `${item.groupName} • Paid by ${item.paidByMe ? "You" : item.payer}`
+                        : `${item.groupName} • ${
+                            item.direction === "in"
+                              ? "Received by You"
+                              : item.direction === "out"
+                                ? "Paid by You"
+                                : `${plural(1, "payment", "payments")}`
+                          }`;
 
-                <div className="divide-y divide-line/70">
-                  {expenses.map((expense) => (
-                    <div
-                      key={expense.id}
-                      className="transition-colors duration-200 hover:bg-white/65"
-                    >
-                      <ExpenseCard
-                        expense={expense}
-                        members={expense.members}
-                        myId={myId}
-                        groupId={expense.group.id}
-                        groupName={expense.group.name}
-                      />
-                    </div>
-                  ))}
-                </div>
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          to={
+                            item.kind === "expense"
+                              ? `/groups/${item.groupId}/expenses/${item.expenseId}`
+                              : `/groups/${item.groupId}/settle`
+                          }
+                          className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-[#f6fbf7]"
+                        >
+                          <ActivityTile kind={item.icon} size="md" />
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[16px] font-extrabold tracking-tight">
+                              {item.title}
+                            </p>
+                            <p className="truncate text-[13px] text-mute">
+                              {subtitle}
+                            </p>
+                          </div>
+
+                          <span
+                            className={`text-[17px] font-extrabold tabular-nums ${
+                              income
+                                ? "text-leaf"
+                                : item.paidByMe
+                                  ? "text-leaf"
+                                  : ""
+                            }`}
+                          >
+                            {income ? "+" : ""}
+                            {formatRupees(item.amount)}
+                          </span>
+                          <ChevronRight className="size-5 text-ink/70" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
-            );
-          })}
+            ))
+          )}
         </div>
       )}
     </div>

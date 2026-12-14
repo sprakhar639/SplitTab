@@ -19,11 +19,7 @@ export default function BalanceCard({
   }
 
   if (error) {
-    return (
-      <div className="rounded-xl bg-deep p-5 text-red-200">
-        {error}
-      </div>
-    );
+    return <div className="rounded-xl bg-deep p-5 text-red-200">{error}</div>;
   }
 
   if (!balance) {
@@ -36,11 +32,9 @@ export default function BalanceCard({
 
   const isPayable = balance.status === "PAYABLE";
   const isReceivable = balance.status === "RECEIVABLE";
-  const isSettled = balance.status === "SETTLED";
 
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-deep p-5 text-white">
-
       {/* Heading */}
       <span className="text-[11px] font-extrabold tracking-widest text-mint">
         YOUR BALANCE
@@ -62,56 +56,40 @@ export default function BalanceCard({
           }`}
         >
           {isPayable
-            ? "You owe the group"
+            ? "You need to pay"
             : isReceivable
-              ? "The group owes you"
-              : "You are all settled"}
+              ? "You will get back"
+              : "Nothing to pay or receive"}
         </p>
       </div>
 
       {/* Expense summary */}
       <dl className="flex flex-col gap-2 text-sm">
-
         <div className="flex justify-between text-white/70">
-          <dt>Total paid</dt>
+          <dt>You paid for the group</dt>
           <dd className="font-bold text-white">
             {formatCurrency(balance.totalPaid)}
           </dd>
         </div>
 
         <div className="flex justify-between text-white/70">
-          <dt>Your share of expenses</dt>
+          <dt>Your share</dt>
           <dd className="font-bold text-white">
             {formatCurrency(balance.totalShare)}
           </dd>
         </div>
 
         <div className="flex justify-between text-white/70">
-          <dt>Settlements sent</dt>
+          <dt>You paid back</dt>
           <dd className="font-bold text-white">
             {formatCurrency(balance.settlementsSent)}
           </dd>
         </div>
 
         <div className="flex justify-between text-white/70">
-          <dt>Settlements received</dt>
+          <dt>Paid back to you</dt>
           <dd className="font-bold text-white">
             {formatCurrency(balance.settlementsReceived)}
-          </dd>
-        </div>
-
-        <div className="flex justify-between text-white/70">
-          <dt>Status</dt>
-          <dd
-            className={`font-bold ${
-              isSettled
-                ? "text-mint"
-                : isPayable
-                  ? "text-red-300"
-                  : "text-amber-200"
-            }`}
-          >
-            {balance.status}
           </dd>
         </div>
       </dl>

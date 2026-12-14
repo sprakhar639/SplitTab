@@ -33,85 +33,97 @@ export function getMemberNetBalances(members, expenses, settlements) {
     .sort((a, b) => b.amount - a.amount);
 }
 
-// Calculate what each person owes or is owed
-export function getPeopleBalances(expenses, settlements, myId) {
-  const people = new Map();
+// Turn net balances into the fewest simple "from pays to" transfers.
+// Ties are ordered by user id, so every member gets the same result.
+export function getSimplifiedDebts(nets) {
+  // Work in paise to avoid rounding errors.
+  const inPaise = nets
+    .map((net) => ({ userId: net.userId, paise: Math.round(net.amount * 100) }))
+    .sort(
+      (a, b) =>
+        Math.abs(b.paise) - Math.abs(a.paise) ||
+        String(a.userId).localeCompare(String(b.userId)),
+    );
+  const receivers = inPaise.filter((net) => net.paise > 0);
+  const transfers = [];
 
-  function person(member) {
-    if (!people.has(member.id)) {
-      people.set(member.id, {
-        ...member,
-        net: 0,
-        groups: new Map(),
+  for (const debtor of inPaise.filter((net) => net.paise < 0)) {
+    let left = -debtor.paise;
+
+    for (const receiver of receivers) {
+      const paid = Math.min(left, receiver.paise);
+      if (paid <= 0) continue;
+
+      transfers.push({
+        from: debtor.userId,
+        to: receiver.userId,
+        amount: paid / 100,
       });
+      receiver.paise -= paid;
+      left -= paid;
     }
-
-    return people.get(member.id);
   }
 
-  function adjust(userId, group, amount) {
-    const entry = people.get(userId);
+  return transfers;
+}
 
-    if (!entry) return;
+// What each person pays you (+) or you pay them (-), simplified per group.
+export function getPeopleBalances(expenses, settlements, myId) {
+  const groups = new Map();
 
-    entry.net += amount;
-
-    const current = entry.groups.get(group.id) ?? {
-      group,
-      amount: 0,
+  for (const expense of expenses) {
+    const entry = groups.get(expense.group.id) ?? {
+      group: expense.group,
+      members: new Map(),
+      expenses: [],
     };
 
-    entry.groups.set(group.id, {
-      group,
-      amount: current.amount + amount,
-    });
+    expense.members.forEach((member) => entry.members.set(member.id, member));
+    entry.expenses.push(expense);
+    groups.set(expense.group.id, entry);
   }
 
-  const groupsById = new Map();
+  const people = new Map();
 
-  for (const expense of expenses) {
-    groupsById.set(expense.group.id, expense.group);
+  for (const { group, members, expenses: groupExpenses } of groups.values()) {
+    const transfers = getSimplifiedDebts(
+      getMemberNetBalances(
+        [...members.values()],
+        groupExpenses,
+        settlements.filter((settlement) => settlement.groupId === group.id),
+      ),
+    );
 
-    for (const member of expense.members) {
-      if (member.id !== myId) {
-        person(member).groups.set(expense.group.id, {
-          group: expense.group,
-          amount: 0,
-        });
+    for (const member of members.values()) {
+      if (member.id === myId) continue;
+
+      const person = people.get(member.id) ?? {
+        ...member,
+        net: 0,
+        groups: [],
+      };
+
+      let amount = 0;
+
+      for (const transfer of transfers) {
+        if (transfer.from === member.id && transfer.to === myId) {
+          amount += transfer.amount;
+        }
+        if (transfer.from === myId && transfer.to === member.id) {
+          amount -= transfer.amount;
+        }
       }
-    }
-  }
 
-  for (const expense of expenses) {
-    for (const split of expense.splits) {
-      if (expense.paidBy.id === myId && split.userId !== myId) {
-        adjust(split.userId, expense.group, split.amount);
-      }
-
-      if (split.userId === myId && expense.paidBy.id !== myId) {
-        adjust(expense.paidBy.id, expense.group, -split.amount);
-      }
-    }
-  }
-
-  for (const settlement of settlements) {
-    const group = groupsById.get(settlement.groupId);
-
-    if (!group) continue;
-
-    if (settlement.fromUserId === myId) {
-      adjust(settlement.toUserId, group, settlement.amount);
-    }
-
-    if (settlement.toUserId === myId) {
-      adjust(settlement.fromUserId, group, -settlement.amount);
+      person.net = Math.round((person.net + amount) * 100) / 100;
+      person.groups.push({ group, amount });
+      people.set(member.id, person);
     }
   }
 
   return [...people.values()]
-    .map((entry) => ({
-      ...entry,
-      groups: [...entry.groups.values()].sort(
+    .map((person) => ({
+      ...person,
+      groups: person.groups.sort(
         (a, b) => Math.abs(b.amount) - Math.abs(a.amount),
       ),
     }))

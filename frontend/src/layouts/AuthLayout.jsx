@@ -1,14 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+
+import { Capacitor } from "@capacitor/core";
+import { SocialLogin } from "@capgo/capacitor-social-login";
 
 import { useAuth } from "../context/AuthContext";
 import Loader from "../shared/components/Loader";
 
 const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
-const GOOGLE_BUTTON_SIZE = 60; // host covers the whole social circle
+const GOOGLE_BUTTON_SIZE = 60;
 
-// The visible circle sits under Google's invisible button, so mirror the
-// host's hover / focus state onto it.
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+
 function setCircleState(className, on) {
   document
     .getElementById("google-signin-button")
@@ -21,7 +30,7 @@ export default function AuthLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+  const isNativeAndroid = Capacitor.getPlatform() === "android";
 
   const locationRef = useRef(location);
   const navigateRef = useRef(navigate);
@@ -34,8 +43,11 @@ export default function AuthLayout() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [googleReady, setGoogleReady] = useState(false);
 
+  const [nativeGoogleReady, setNativeGoogleReady] = useState(false);
+
   const effectiveGoogleError =
-    googleError || (!clientId ? "Google login is currently unavailable." : "");
+    googleError ||
+    (!GOOGLE_WEB_CLIENT_ID ? "Google login is currently unavailable." : "");
 
   useLayoutEffect(() => {
     locationRef.current = location;
@@ -43,9 +55,93 @@ export default function AuthLayout() {
     googleLoginRef.current = googleLogin;
   }, [location, navigate, googleLogin]);
 
-  // Keep the Google-rendered button in one permanent DOM host.
+  // Initialize native Google login on Android.
   useEffect(() => {
-    if (!clientId) return undefined;
+    if (!isNativeAndroid) return undefined;
+
+    let cancelled = false;
+
+    async function initializeNativeGoogle() {
+      try {
+        await SocialLogin.initialize({
+          google: {
+            webClientId: GOOGLE_WEB_CLIENT_ID,
+            mode: "online",
+          },
+        });
+
+        if (!cancelled) {
+          setNativeGoogleReady(true);
+          setGoogleError("");
+        }
+      } catch (error) {
+        console.error("Native Google initialization failed:", error);
+
+        if (!cancelled) {
+          setGoogleError(
+            error?.message || "Unable to initialize Google sign-in.",
+          );
+        }
+      }
+    }
+
+    if (!GOOGLE_WEB_CLIENT_ID) {
+      setGoogleError("Google login is currently unavailable.");
+      return undefined;
+    }
+
+    initializeNativeGoogle();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isNativeAndroid]);
+
+  // Native Android Google login handler.
+  const handleNativeGoogleLogin = useCallback(async () => {
+    if (!nativeGoogleReady || googleSubmitting) return;
+
+    setGoogleSubmitting(true);
+    setGoogleError("");
+
+    try {
+      const response = await SocialLogin.login({
+        provider: "google",
+        options: {},
+      });
+
+      const idToken = response?.result?.idToken;
+
+      if (!idToken) {
+        throw new Error("Google did not return a valid ID token.");
+      }
+
+      await googleLoginRef.current(idToken);
+
+      const currentLocation = locationRef.current;
+
+      const destination =
+        currentLocation.pathname === "/login"
+          ? (currentLocation.state?.from ?? "/dashboard")
+          : "/dashboard";
+
+      navigateRef.current(destination, { replace: true });
+    } catch (error) {
+      console.error("Native Google login failed:", error);
+
+      setGoogleError(
+        error?.message || "Google sign-in failed. Please try again.",
+      );
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  }, [nativeGoogleReady, googleSubmitting]);
+
+  // Existing Google Identity Services flow for the website.
+  useEffect(() => {
+    if (isNativeAndroid || !GOOGLE_WEB_CLIENT_ID) {
+      return undefined;
+    }
 
     let cancelled = false;
     let script = null;
@@ -70,6 +166,7 @@ export default function AuthLayout() {
         await googleLoginRef.current(response.credential);
 
         const currentLocation = locationRef.current;
+
         const destination =
           currentLocation.pathname === "/login"
             ? (currentLocation.state?.from ?? "/dashboard")
@@ -94,7 +191,7 @@ export default function AuthLayout() {
 
       try {
         window.google.accounts.id.initialize({
-          client_id: clientId,
+          client_id: GOOGLE_WEB_CLIENT_ID,
           callback: handleCredential,
           auto_select: false,
         });
@@ -155,15 +252,15 @@ export default function AuthLayout() {
       script?.removeEventListener("load", onScriptLoad);
       script?.removeEventListener("error", onScriptError);
 
-      // Clear Google's iframe contents, but leave the React-owned host in place.
       buttonHost.replaceChildren();
       initializedRef.current = false;
     };
-  }, [clientId]);
+  }, [isNativeAndroid]);
 
-  // Move only the fixed host's coordinates. The Google iframe itself never moves
-  // between DOM parents, so it cannot slide in from the side on route changes.
+  // Position Google's invisible iframe over the visible web button.
   useLayoutEffect(() => {
+    if (isNativeAndroid) return undefined;
+
     const host = buttonHostRef.current;
 
     if (!host) return undefined;
@@ -176,7 +273,9 @@ export default function AuthLayout() {
       host.style.pointerEvents = "none";
     };
 
-    const positionHost = () => {
+    const resizeObserver = new ResizeObserver(schedulePosition);
+
+    function positionHost() {
       const placeholder = document.getElementById("google-signin-button");
 
       if (observedPlaceholder && observedPlaceholder !== placeholder) {
@@ -204,20 +303,19 @@ export default function AuthLayout() {
       host.style.left = `${
         rect.left + (rect.width - GOOGLE_BUTTON_SIZE) / 2
       }px`;
+
       host.style.top = `${rect.top + (rect.height - GOOGLE_BUTTON_SIZE) / 2}px`;
+
       host.style.visibility = "visible";
       host.style.pointerEvents = googleSubmitting ? "none" : "auto";
-    };
+    }
 
-    const schedulePosition = () => {
+    function schedulePosition() {
       cancelAnimationFrame(animationFrame);
       animationFrame = requestAnimationFrame(positionHost);
-    };
-
-    const resizeObserver = new ResizeObserver(schedulePosition);
+    }
 
     hideHost();
-    // Calculate the correct position immediately before the browser paints.
     positionHost();
 
     window.addEventListener("resize", schedulePosition);
@@ -226,14 +324,17 @@ export default function AuthLayout() {
     return () => {
       cancelAnimationFrame(animationFrame);
       resizeObserver.disconnect();
+
       window.removeEventListener("resize", schedulePosition);
       window.removeEventListener("scroll", schedulePosition, true);
     };
-  }, [location.pathname, googleReady, googleSubmitting, user]);
+  }, [isNativeAndroid, location.pathname, googleReady, googleSubmitting, user]);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
+
+  const googleAvailable = isNativeAndroid ? nativeGoogleReady : googleReady;
 
   return (
     <>
@@ -244,31 +345,35 @@ export default function AuthLayout() {
           context={{
             googleError: effectiveGoogleError,
             googleSubmitting,
-            googleAvailable: googleReady,
+            googleAvailable,
+            isNativeAndroid,
+            handleNativeGoogleLogin,
           }}
         />
       )}
 
-      <div
-        ref={buttonHostRef}
-        className="as-google-host"
-        title="Continue with Google"
-        onMouseEnter={() => setCircleState("as-hover", true)}
-        onMouseLeave={() => setCircleState("as-hover", false)}
-        onFocus={() => setCircleState("as-focus", true)}
-        onBlur={() => setCircleState("as-focus", false)}
-        style={{
-          position: "fixed",
-          left: 0,
-          top: 0,
-          width: `${GOOGLE_BUTTON_SIZE}px`,
-          height: `${GOOGLE_BUTTON_SIZE}px`,
-          zIndex: 1000,
-          overflow: "hidden",
-          visibility: "hidden",
-          pointerEvents: "none",
-        }}
-      />
+      {!isNativeAndroid && (
+        <div
+          ref={buttonHostRef}
+          className="as-google-host"
+          title="Continue with Google"
+          onMouseEnter={() => setCircleState("as-hover", true)}
+          onMouseLeave={() => setCircleState("as-hover", false)}
+          onFocus={() => setCircleState("as-focus", true)}
+          onBlur={() => setCircleState("as-focus", false)}
+          style={{
+            position: "fixed",
+            left: 0,
+            top: 0,
+            width: `${GOOGLE_BUTTON_SIZE}px`,
+            height: `${GOOGLE_BUTTON_SIZE}px`,
+            zIndex: 1000,
+            overflow: "hidden",
+            visibility: "hidden",
+            pointerEvents: "none",
+          }}
+        />
+      )}
     </>
   );
 }

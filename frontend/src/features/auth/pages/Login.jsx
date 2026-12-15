@@ -29,7 +29,13 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const { googleError } = useOutletContext();
+  const {
+    googleError,
+    googleAvailable,
+    googleSubmitting,
+    isNativeAndroid,
+    handleNativeGoogleLogin,
+  } = useOutletContext();
 
   const [formData, setFormData] = useState({ identifier: "", password: "" });
   const [errors, setErrors] = useState({});
@@ -190,7 +196,14 @@ export default function Login() {
               </AuthSubmit>
             </form>
 
-            <AuthSocial label="or continue with" googleError={googleError} />
+            <AuthSocial
+              label="or continue with"
+              googleError={googleError}
+              googleAvailable={googleAvailable}
+              googleSubmitting={googleSubmitting}
+              isNativeAndroid={isNativeAndroid}
+              onGoogleClick={handleNativeGoogleLogin}
+            />
 
             <p className="as-auth-footer">
               New to SplitTab? <Link to="/register">Create an account</Link>

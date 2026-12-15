@@ -1,9 +1,13 @@
 import { GoogleLogo } from "./AuthIcons";
 
-// Only providers that really work are shown. Right now that is Google, and
-// only when VITE_GOOGLE_CLIENT_ID is configured. Google's own button is placed
-// invisibly over the circle by AuthLayout, so clicks reach the real sign-in.
-export default function AuthSocial({ label, googleError }) {
+export default function AuthSocial({
+  label,
+  googleError,
+  googleAvailable,
+  googleSubmitting,
+  isNativeAndroid,
+  onGoogleClick,
+}) {
   const googleConfigured = Boolean(
     import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim(),
   );
@@ -19,15 +23,34 @@ export default function AuthSocial({ label, googleError }) {
       </div>
 
       <div className="as-social-buttons">
-        <div
-          id="google-signin-button"
-          className="as-social-circle"
-          title="Continue with Google"
-          aria-hidden="true"
-        >
-          <GoogleLogo />
-        </div>
+        {isNativeAndroid ? (
+          <button
+            type="button"
+            className="as-social-circle"
+            title="Continue with Google"
+            aria-label="Continue with Google"
+            onClick={onGoogleClick}
+            disabled={!googleAvailable || googleSubmitting}
+          >
+            <GoogleLogo />
+          </button>
+        ) : (
+          <div
+            id="google-signin-button"
+            className="as-social-circle"
+            title="Continue with Google"
+            aria-hidden="true"
+          >
+            <GoogleLogo />
+          </div>
+        )}
       </div>
+
+      {googleSubmitting && (
+        <p className="as-social-error" role="status">
+          Signing in with Google…
+        </p>
+      )}
 
       {googleError && (
         <p className="as-field-error as-social-error" role="alert">

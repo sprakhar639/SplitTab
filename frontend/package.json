@@ -15,6 +15,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@capgo/capacitor-social-login": "^9.0.3",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.75.0",

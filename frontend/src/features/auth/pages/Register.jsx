@@ -78,7 +78,13 @@ function passwordStrength(password) {
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
-  const { googleError } = useOutletContext();
+  const {
+    googleError,
+    googleAvailable,
+    googleSubmitting,
+    isNativeAndroid,
+    handleNativeGoogleLogin,
+  } = useOutletContext();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -297,7 +303,14 @@ export default function Register() {
               </AuthSubmit>
             </form>
 
-            <AuthSocial label="or sign up with" googleError={googleError} />
+            <AuthSocial
+              label="or sign up with"
+              googleError={googleError}
+              googleAvailable={googleAvailable}
+              googleSubmitting={googleSubmitting}
+              isNativeAndroid={isNativeAndroid}
+              onGoogleClick={handleNativeGoogleLogin}
+            />
 
             <p className="as-auth-footer">
               Already have an account? <Link to="/login">Log In</Link>

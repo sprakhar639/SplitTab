@@ -264,6 +264,10 @@
   text-decoration: none;
   transition: color 0.3s var(--ease), background-color 0.2s var(--ease);
 }
+.as-tab-icon { display: none; }
+/* Login only (small screens): icon switcher + Groups/Split/Settle strip sit above the heading */
+.as-auth-topbar { display: contents; }
+.as-mini-steps { display: none; }
 .as-auth-tab:hover:not(.as-is-active) { background: rgb(255 255 255 / 0.07); color: #fff; }
 .as-auth-tab.as-is-active { color: var(--ink); font-weight: 700; }
 .as-auth-tab:focus-visible,
@@ -605,6 +609,23 @@
   .as-auth-tabs { width: 100%; }
   .as-legal-links { position: static; width: min(100%, 460px); margin-top: auto; padding-top: 24px; }
   .as-decor-bl { width: 100%; }
+  .as-auth-topbar { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .as-mini-steps {
+    display: flex; align-items: flex-start; justify-content: center;
+    width: 100%; margin: 0; padding: 0; list-style: none;
+  }
+  .as-mini-steps li {
+    position: relative; flex: 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .as-mini-icon { width: 20px; height: 20px; color: var(--lime-text); }
+  .as-mini-steps strong { margin-top: 3px; font-size: 12px; line-height: 16px; font-weight: 700; }
+  .as-mini-steps li > span { font-size: 10px; line-height: 14px; color: rgb(255 255 255 / 0.8); }
+  .as-mini-link {
+    position: absolute; top: 2px; left: calc(50% + 24px); width: calc(100% - 48px); height: 14px;
+    stroke: rgb(201 247 111 / 0.45); stroke-width: 1.4; stroke-linecap: round;
+  }
+  .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 18px; }
 }
 @media (max-width: 600px) {
   .as-screen { --s: 0.78px; }
@@ -614,8 +635,31 @@
   .as-field-box input { font-size: 16px; } /* avoid iOS zoom on focus */
   .as-field-box { height: 52px; }
   .as-auth-submit { height: 54px; }
-  .as-auth-tabs { height: 50px; }
-  .as-auth-tab { font-size: 16px; }
+  /* Compact icon switcher that shares the logo row instead of a full-width bar */
+  .as-auth-tabs {
+    position: absolute;
+    top: calc(32 * var(--s) + 1px);
+    right: 20px;
+    z-index: 2;
+    width: 88px;
+    height: 42px;
+    margin: 0;
+  }
+  /* Login: tabs stay in the flow above the heading instead of the logo row */
+  .as-login .as-auth-tabs { display: none; }
+  .as-login .as-auth-form-section { padding-top: 0; }
+  .as-login .as-auth-topbar { gap: 0; }
+  .as-login .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 10px; }
+  .as-login .as-auth-body form { margin-top: 16px; }
+  .as-auth-logo-text { font-size: 28px; }
+  .as-auth-logo-mark { width: 44px; height: 44px; }
+  .as-tab-label { display: none; }
+  .as-tab-icon { display: block; width: 20px; height: 20px; }
+  .as-auth-tab.as-is-active .as-tab-icon { animation: as-ico-pop 0.5s var(--ease) both; }
+  .as-auth-tab.as-is-active .as-ico-arrow { animation: as-ico-nudge 1.8s ease-in-out 0.5s infinite; }
+  .as-auth-tab.as-is-active .as-ico-plus { animation: as-ico-spin 0.6s var(--ease) both; transform-origin: 19px 17px; }
+  .as-auth-form-section { position: static; padding-top: 12px; }
+  .as-auth-heading { margin-top: 14px; }
   .as-auth-heading h2 { font-size: 28px; line-height: 34px; }
   .as-auth-heading p { font-size: 16px; line-height: 22px; }
   .as-field-error, .as-password-help p, .as-strength-label { font-size: 13px; line-height: 18px; }
@@ -625,6 +669,10 @@
   .as-legal-links { font-size: 13px; }
 }
 
+@keyframes as-ico-pop { 0% { transform: scale(0.6) rotate(-12deg); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+@keyframes as-ico-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2.5px); } }
+@keyframes as-ico-spin { from { transform: rotate(-180deg) scale(0.4); } to { transform: none; } }
+
 /* ---------- motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   .as-bg::before, .as-bg::after, .as-decor, .as-node, .as-auth-body, .as-form-alert, .as-form-success { animation: none; }
@@ -633,9 +681,6 @@
   .as-password-toggle svg, .as-strength-bars i { transition: none; }
   .as-spinner { animation-duration: 2.4s; }
   .as-current { display: none; }
+  .as-tab-icon, .as-ico-arrow, .as-ico-plus { animation: none !important; }
 }
 
-/* Password recovery: sit a little lower, still in the upper half (desktop only) */
-@media (min-width: 961px) {
-  .as-recovery .as-auth-body { margin-top: calc(100 * var(--s)); }
-}

@@ -11,7 +11,7 @@ import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 
 import { useAuth } from "../context/AuthContext";
-import Loader from "../shared/components/Loader";
+import SplashLoader from "../shared/components/SplashLoader";
 
 const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 const GOOGLE_BUTTON_SIZE = 60;
@@ -85,10 +85,9 @@ export default function AuthLayout() {
       }
     }
 
-    if (!GOOGLE_WEB_CLIENT_ID) {
-      setGoogleError("Google login is currently unavailable.");
-      return undefined;
-    }
+    // The "unavailable" message is derived above (effectiveGoogleError), so no
+    // state needs to be set here.
+    if (!GOOGLE_WEB_CLIENT_ID) return undefined;
 
     initializeNativeGoogle();
 
@@ -339,7 +338,7 @@ export default function AuthLayout() {
   return (
     <>
       {user === undefined ? (
-        <Loader label="Checking your session…" />
+        <SplashLoader label="Checking your session…" />
       ) : (
         <Outlet
           context={{

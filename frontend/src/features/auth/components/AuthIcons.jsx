@@ -137,3 +137,19 @@ export const SpinnerIcon = (p) => (
     <path d="M12 3a9 9 0 1 0 9 9" />
   </svg>
 );
+
+export const LogInIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+    <path d="m10 17 5-5-5-5" />
+    <path d="M15 12H3" />
+  </svg>
+);
+
+export const UserPlusIcon = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="9.5" cy="8" r="3.8" />
+    <path d="M2.8 20c.5-3.4 3-5.2 6.7-5.2s6.2 1.8 6.7 5.2" />
+    <path d="M19 8v6M16 11h6" />
+  </svg>
+);

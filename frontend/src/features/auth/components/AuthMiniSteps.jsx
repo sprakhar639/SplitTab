@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { BoltIcon, CheckCircleIcon, GroupsIcon } from "./AuthIcons";
 
 const STEPS = [
@@ -6,26 +8,44 @@ const STEPS = [
   { icon: CheckCircleIcon, title: "Settle", text: "Clear balances" },
 ];
 
-// Compact Groups -> Split -> Settle strip, shown above the heading on
-// tablet / mobile where the big brand-panel features are hidden.
+// Same curves as the desktop brand panel (viewBox 540 x 76).
+const WIRES = ["M124 38C158 6 208 6 242 38", "M298 38C332 70 384 70 420 38"];
+
+// Compact Groups -> Split -> Settle strip with the animated current, shown
+// above the heading on tablet / mobile where the big brand features are hidden.
 export default function AuthMiniSteps() {
+  // Wall-clock phase so the animation stays in sync with the rest of the page.
+  const [phase] = useState(() => ((Date.now() / 1000) % 3600).toFixed(2));
+
   return (
-    <ul className="as-mini-steps" aria-label="How SplitTab works">
+    <ul
+      className="as-mini-steps"
+      style={{ "--as-now": phase }}
+      aria-label="How SplitTab works"
+    >
+      <li className="as-mini-flow" aria-hidden="true">
+        <svg viewBox="0 0 540 76" fill="none">
+          {WIRES.map((d, i) => (
+            <g key={d} style={{ "--seg": i }}>
+              <path className="as-wire" d={d} />
+              <path className="as-current" d={d} pathLength="100" />
+              <path
+                className="as-current as-current-core"
+                d={d}
+                pathLength="100"
+              />
+            </g>
+          ))}
+        </svg>
+      </li>
+
       {STEPS.map(({ icon: Icon, title, text }, i) => (
-        <li key={title}>
-          <Icon className="as-mini-icon" />
+        <li key={title} style={{ "--i": i }}>
+          <div className="as-node">
+            <Icon className="as-mini-icon" />
+          </div>
           <strong>{title}</strong>
           <span>{text}</span>
-          {i < STEPS.length - 1 && (
-            <svg
-              className="as-mini-link"
-              viewBox="0 0 40 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M2 12C12 0 28 0 38 12" />
-            </svg>
-          )}
         </li>
       ))}
     </ul>

@@ -610,22 +610,23 @@
   .as-legal-links { position: static; width: min(100%, 460px); margin-top: auto; padding-top: 24px; }
   .as-decor-bl { width: 100%; }
   .as-auth-topbar { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  /* Same design as the desktop flow, scaled to 300px wide (540 -> 300) */
   .as-mini-steps {
-    display: flex; align-items: flex-start; justify-content: center;
-    width: 100%; margin: 0; padding: 0; list-style: none;
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    width: 300px; max-width: 100%; margin: 0 auto; padding: 0; list-style: none;
   }
-  .as-mini-steps li {
-    position: relative; flex: 1; min-width: 0;
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-  }
-  .as-mini-icon { width: 20px; height: 20px; color: var(--lime-text); }
-  .as-mini-steps strong { margin-top: 3px; font-size: 12px; line-height: 16px; font-weight: 700; }
-  .as-mini-steps li > span { font-size: 10px; line-height: 14px; color: rgb(255 255 255 / 0.8); }
-  .as-mini-link {
-    position: absolute; top: 2px; left: calc(50% + 24px); width: calc(100% - 48px); height: 14px;
-    stroke: rgb(201 247 111 / 0.45); stroke-width: 1.4; stroke-linecap: round;
-  }
-  .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 18px; }
+  .as-mini-steps li { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .as-mini-steps li.as-mini-flow { position: absolute; inset: 0 0 auto; pointer-events: none; }
+  .as-mini-flow svg { display: block; width: 100%; height: 42px; overflow: visible; }
+  .as-mini-flow path { stroke-linecap: round; }
+  .as-mini-flow .as-wire { stroke-width: 2.6; }
+  .as-mini-flow .as-current { stroke-width: 5; }
+  .as-mini-flow .as-current-core { stroke-width: 2; }
+  .as-mini-steps .as-node { height: 42px; }
+  .as-mini-icon { width: 26px; height: 26px; color: var(--lime-text); }
+  .as-mini-steps strong { margin-top: 6px; font-size: 13px; line-height: 17px; font-weight: 700; }
+  .as-mini-steps li > span { font-size: 11px; line-height: 15px; color: rgb(255 255 255 / 0.85); white-space: nowrap; }
+  .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 20px; }
 }
 @media (max-width: 600px) {
   .as-screen { --s: 0.78px; }
@@ -647,10 +648,10 @@
   }
   /* Login: tabs stay in the flow above the heading instead of the logo row */
   .as-login .as-auth-tabs { display: none; }
-  .as-login .as-auth-form-section { padding-top: 0; }
+  .as-login .as-auth-form-section { padding-top: 18px; }
   .as-login .as-auth-topbar { gap: 0; }
-  .as-login .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 10px; }
-  .as-login .as-auth-body form { margin-top: 16px; }
+  .as-login .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 20px; }
+  .as-login .as-auth-body form { margin-top: 22px; }
   .as-auth-logo-text { font-size: 28px; }
   .as-auth-logo-mark { width: 44px; height: 44px; }
   .as-tab-label { display: none; }
@@ -684,3 +685,7 @@
   .as-tab-icon, .as-ico-arrow, .as-ico-plus { animation: none !important; }
 }
 
+/* Password recovery: sit a little lower, still in the upper half (desktop only) */
+@media (min-width: 961px) {
+  .as-recovery .as-auth-body { margin-top: calc(100 * var(--s)); }
+}

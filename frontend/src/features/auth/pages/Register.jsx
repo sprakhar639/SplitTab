@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/AuthContext";
 import AuthBrand from "../components/AuthBrand";
 import AuthFooter from "../components/AuthFooter";
 import AuthSocial from "../components/AuthSocial";
+import AuthMiniSteps from "../components/AuthMiniSteps";
 import AuthTabs from "../components/AuthTabs";
 import {
   AuthAlert,
@@ -181,7 +182,10 @@ export default function Register() {
 
       <section className="as-auth-form-section">
         <div className="as-auth-container">
-          <AuthTabs active="register" />
+          <div className="as-auth-topbar">
+            <AuthTabs active="register" />
+            <AuthMiniSteps />
+          </div>
 
           <div className="as-auth-body">
             <div className="as-auth-heading">

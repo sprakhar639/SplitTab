@@ -647,11 +647,16 @@
     margin: 0;
   }
   /* Login: tabs stay in the flow above the heading instead of the logo row */
-  .as-login .as-auth-tabs { display: none; }
-  .as-login .as-auth-form-section { padding-top: 18px; }
-  .as-login .as-auth-topbar { gap: 0; }
-  .as-login .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 20px; }
-  .as-login .as-auth-body form { margin-top: 22px; }
+  .as-login .as-auth-tabs,
+  .as-register .as-auth-tabs { display: none; }
+  .as-login .as-auth-form-section,
+  .as-register .as-auth-form-section { padding-top: 18px; }
+  .as-login .as-auth-topbar,
+  .as-register .as-auth-topbar { gap: 0; }
+  .as-login .as-auth-topbar + .as-auth-body .as-auth-heading,
+  .as-register .as-auth-topbar + .as-auth-body .as-auth-heading { margin-top: 20px; }
+  .as-login .as-auth-body form,
+  .as-register .as-auth-body form { margin-top: 22px; }
   .as-auth-logo-text { font-size: 28px; }
   .as-auth-logo-mark { width: 44px; height: 44px; }
   .as-tab-label { display: none; }

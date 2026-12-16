@@ -25,14 +25,14 @@ export default function PageHeader({ title, subtitle, children, bell = true }) {
 }
 
 // Phone header: logo on the left, optional action + bell + account on the right.
-export function MobileTopBar({ children, bell = true }) {
+export function MobileTopBar({ children, bell = true, menu = true }) {
   return (
     <div className="-mx-4 mb-4 flex items-center justify-between border-b border-ink/10 px-4 pb-3 md:hidden">
       <Logo />
 
       <div className="flex items-center gap-1.5">
         {children}
-        <TopActions bell={bell} />
+        <TopActions bell={bell} menu={menu} />
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { isFeatureReady } from "../../config/features";
 import { useAuth } from "../../context/AuthContext";
 
 const LINKS = [
-  { to: "/profile", label: "Profile", icon: UserRound },
+  { to: "/profile", label: "Profile", icon: UserRound, feature: "profile" },
   { to: "/reminders", label: "Reminders", icon: Repeat2, feature: "reminders" },
   {
     to: "/integrations",

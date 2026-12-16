@@ -32,6 +32,9 @@ export default function AppLayout() {
 
   const legacy = LEGACY.some((pattern) => pattern.test(pathname));
 
+  // The Profile page is the account screen, so it has no account menu.
+  const accountMenu = !/^\/profile/.test(pathname);
+
   return (
     <AppDataProvider>
       <div
@@ -56,9 +59,9 @@ export default function AppLayout() {
           <div className="@container mx-auto w-full min-w-0 max-w-[1240px]">
             {legacy && (
               <>
-                <MobileTopBar />
+                <MobileTopBar menu={accountMenu} />
                 <div className="mb-4 hidden justify-end md:flex">
-                  <TopActions />
+                  <TopActions menu={accountMenu} />
                 </div>
               </>
             )}

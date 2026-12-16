@@ -2,6 +2,7 @@ import { Bell, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { isEnabled } from "../../config/features";
 import useNotifications from "../hooks/useNotifications";
 import NotificationList from "./NotificationList";
 import UserMenu from "./UserMenu";
@@ -100,11 +101,11 @@ function BellButton() {
   );
 }
 
-export default function TopActions({ bell = true }) {
+export default function TopActions({ bell = true, menu = true }) {
   return (
     <div className="flex items-center gap-1.5">
-      {bell && <BellButton />}
-      <UserMenu />
+      {bell && isEnabled("notifications") && <BellButton />}
+      {menu && <UserMenu />}
     </div>
   );
 }

@@ -1,19 +1,13 @@
-// Features that depend on backend endpoints that don't exist yet. Anything
-// with `ready: false` is HIDDEN from the app (nav, menus, buttons, routes);
-// the mock datasource behind it (services/mockData.js) only runs once a
-// feature is turned on.
-//
-// When an endpoint ships: point the feature's service function at the real
-// API and set `ready: true` here.
-//
-// Set VITE_ENABLE_MOCKS=true in frontend/.env.local to preview every feature on mock
-// data (demos, local development).
+import { FLAGS } from "./featureFlags";
+
+// The on/off switches live in ./featureFlags.js. This file holds the logic
+// and the "coming soon" texts, so there is normally nothing to edit here.
 
 const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS === "true";
 
+// Text shown on "coming soon" screens. Not a switch: use FLAGS above.
 export const FEATURES = {
   expenseHistory: {
-    ready: true,
     title: "Expense history",
     description:
       "Browse every expense in your groups, with filters, grouping and details.",
@@ -25,19 +19,16 @@ export const FEATURES = {
     needs: ["GET /expense/:groupId/expenses"],
   },
   groupBalances: {
-    ready: true,
     title: "Group balances",
     description: "See who's up and who's down in this group.",
     needs: ["GET /expense/:groupId/expenses", "GET /settlements/:groupId"],
   },
   paymentHistory: {
-    ready: true,
     title: "Payment history",
     description: "A record of every payment made in this group.",
     needs: ["GET /settlements/:groupId"],
   },
   peopleBalances: {
-    ready: true,
     title: "Settlements",
     description:
       "See what you owe and are owed by each person, across all your groups.",
@@ -53,19 +44,16 @@ export const FEATURES = {
     ],
   },
   memberSearch: {
-    ready: true,
     title: "Find people",
     description: "Search for people by name, username or email.",
     needs: ["GET /users/search?q="],
   },
   invites: {
-    ready: false,
     title: "Email invites",
     description: "Invite people who don't have a SplitTab account yet.",
     needs: ["GET/POST/DELETE /groups/:groupId/invites"],
   },
   assistant: {
-    ready: false,
     title: "Munshi AI",
     description:
       "Your AI bookkeeper. Ask questions about your spending and balances in plain language.",
@@ -77,7 +65,6 @@ export const FEATURES = {
     needs: ["POST /assistant/chat"],
   },
   reminders: {
-    ready: false,
     title: "Reminders",
     description:
       "Nudges, recurring expenses and spending reports on a schedule.",
@@ -89,13 +76,11 @@ export const FEATURES = {
     needs: ["GET/POST/PATCH/DELETE /reminders"],
   },
   paymentReminders: {
-    ready: false,
     title: "Payment reminders",
     description: "Send a reminder to someone who owes you.",
     needs: ["POST /settlements/remind"],
   },
   integrations: {
-    ready: false,
     title: "Integrations",
     description: "Choose where your reminders and spending reports are sent.",
     highlights: [
@@ -106,7 +91,6 @@ export const FEATURES = {
     needs: ["GET/POST/DELETE /integrations"],
   },
   help: {
-    ready: false,
     title: "Help & Support",
     description: "Guides, answers and a way to reach the SplitTab team.",
     highlights: [
@@ -116,14 +100,42 @@ export const FEATURES = {
     needs: [],
   },
   profileEditing: {
-    ready: true,
     title: "Edit your profile",
     description: "Change your name, username, email and password.",
     needs: ["PATCH /users/me", "PATCH /users/me/password"],
   },
 };
 
-export function isFeatureReady(key) {
-  if (!FEATURES[key]) throw new Error(`Unknown feature "${key}"`);
-  return FEATURES[key].ready || MOCKS_ENABLED;
+
+// True when the feature is switched on in FLAGS above.
+// Throws on an unknown name so a typo can't silently hide something.
+export function isEnabled(key) {
+  if (!(key in FLAGS)) throw new Error(`Unknown feature flag "${key}"`);
+
+  return FLAGS[key] || (MOCKS_ENABLED && key in FEATURES);
+}
+
+// Old name, still used around the app.
+export const isFeatureReady = isEnabled;
+
+// Link to a group's settle-up page, or to the group itself when Settle Up is off.
+export function settlePath(groupId) {
+  return isEnabled("settleUp")
+    ? `/groups/${groupId}/settle`
+    : `/groups/${groupId}`;
+}
+
+// Where "go home" should land: the first main page that is switched on.
+const HOME_ORDER = [
+  ["dashboard", "/dashboard"],
+  ["groups", "/groups"],
+  ["expenseHistory", "/activity"],
+  ["peopleBalances", "/balances"],
+  ["assistant", "/munshi-ai"],
+  ["notifications", "/notifications"],
+  ["profile", "/profile"],
+];
+
+export function homePath() {
+  return HOME_ORDER.find(([key]) => isEnabled(key))?.[1] ?? "/login";
 }

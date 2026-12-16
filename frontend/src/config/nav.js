@@ -11,8 +11,8 @@ import {
 
 // Primary navigation shared by the desktop sidebar and mobile bottom bar.
 export const NAV_ITEMS = [
-  { to: "/dashboard", label: "Home", icon: House },
-  { to: "/groups", label: "Groups", icon: Users },
+  { to: "/dashboard", label: "Home", icon: House, feature: "dashboard" },
+  { to: "/groups", label: "Groups", icon: Users, feature: "groups" },
   {
     to: "/munshi-ai",
     label: "Munshi AI",
@@ -35,7 +35,7 @@ export const NAV_ITEMS = [
 ];
 
 export const NAV_FOOTER = [
-  { to: "/profile", label: "Settings", icon: Settings },
+  { to: "/profile", label: "Settings", icon: Settings, feature: "profile" },
   { to: "/help", label: "Help & Support", icon: CircleHelp, feature: "help" },
 ];
 

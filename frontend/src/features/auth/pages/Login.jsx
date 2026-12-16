@@ -6,6 +6,7 @@ import {
   useOutletContext,
 } from "react-router-dom";
 
+import { homePath, isEnabled } from "../../../config/features";
 import { useAuth } from "../../../context/AuthContext";
 import AuthBrand from "../components/AuthBrand";
 import AuthFooter from "../components/AuthFooter";
@@ -106,7 +107,7 @@ export default function Login() {
 
       setDone(true);
 
-      navigate(location.state?.from ?? "/dashboard", { replace: true });
+      navigate(location.state?.from ?? homePath(), { replace: true });
     } catch (error) {
       setErrors({
         form: error.message || "We couldn't log you in. Please try again.",
@@ -174,18 +175,26 @@ export default function Login() {
               />
 
               <div className="as-login-options">
-                <AuthCheck
-                  id="remember"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  disabled={submitting}
-                >
-                  Remember me
-                </AuthCheck>
+                {isEnabled("rememberMe") && (
+                  <AuthCheck
+                    id="remember"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    disabled={submitting}
+                  >
+                    Remember me
+                  </AuthCheck>
+                )}
 
-                <Link to="/forgot-password" className="as-auth-link">
-                  Forgot password?
-                </Link>
+                {isEnabled("forgotPassword") && (
+                  <Link
+                    to="/forgot-password"
+                    className="as-auth-link"
+                    style={{ marginLeft: "auto" }}
+                  >
+                    Forgot password?
+                  </Link>
+                )}
               </div>
 
               <AuthAlert>{errors.form}</AuthAlert>
@@ -200,18 +209,22 @@ export default function Login() {
               </AuthSubmit>
             </form>
 
-            <AuthSocial
-              label="or continue with"
-              googleError={googleError}
-              googleAvailable={googleAvailable}
-              googleSubmitting={googleSubmitting}
-              isNativeAndroid={isNativeAndroid}
-              onGoogleClick={handleNativeGoogleLogin}
-            />
+            {isEnabled("googleLogin") && (
+              <AuthSocial
+                label="or continue with"
+                googleError={googleError}
+                googleAvailable={googleAvailable}
+                googleSubmitting={googleSubmitting}
+                isNativeAndroid={isNativeAndroid}
+                onGoogleClick={handleNativeGoogleLogin}
+              />
+            )}
 
-            <p className="as-auth-footer">
-              New to SplitTab? <Link to="/register">Create an account</Link>
-            </p>
+            {isEnabled("registration") && (
+              <p className="as-auth-footer">
+                New to SplitTab? <Link to="/register">Create an account</Link>
+              </p>
+            )}
           </div>
         </div>
 

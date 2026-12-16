@@ -10,6 +10,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 
+import { homePath } from "../config/features";
 import { useAuth } from "../context/AuthContext";
 import SplashLoader from "../shared/components/SplashLoader";
 
@@ -121,8 +122,8 @@ export default function AuthLayout() {
 
       const destination =
         currentLocation.pathname === "/login"
-          ? (currentLocation.state?.from ?? "/dashboard")
-          : "/dashboard";
+          ? (currentLocation.state?.from ?? homePath())
+          : homePath();
 
       navigateRef.current(destination, { replace: true });
     } catch (error) {
@@ -168,8 +169,8 @@ export default function AuthLayout() {
 
         const destination =
           currentLocation.pathname === "/login"
-            ? (currentLocation.state?.from ?? "/dashboard")
-            : "/dashboard";
+            ? (currentLocation.state?.from ?? homePath())
+            : homePath();
 
         navigateRef.current(destination, { replace: true });
       } catch (error) {
@@ -330,7 +331,7 @@ export default function AuthLayout() {
   }, [isNativeAndroid, location.pathname, googleReady, googleSubmitting, user]);
 
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={homePath()} replace />;
   }
 
   const googleAvailable = isNativeAndroid ? nativeGoogleReady : googleReady;

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 
+import { homePath, isEnabled } from "../../../config/features";
 import { useAuth } from "../../../context/AuthContext";
 import AuthBrand from "../components/AuthBrand";
 import AuthFooter from "../components/AuthFooter";
@@ -164,7 +165,7 @@ export default function Register() {
 
       setDone(true);
 
-      navigate("/dashboard", { replace: true });
+      navigate(homePath(), { replace: true });
     } catch (error) {
       setErrors({
         form:
@@ -307,14 +308,16 @@ export default function Register() {
               </AuthSubmit>
             </form>
 
-            <AuthSocial
-              label="or sign up with"
-              googleError={googleError}
-              googleAvailable={googleAvailable}
-              googleSubmitting={googleSubmitting}
-              isNativeAndroid={isNativeAndroid}
-              onGoogleClick={handleNativeGoogleLogin}
-            />
+            {isEnabled("googleLogin") && (
+              <AuthSocial
+                label="or sign up with"
+                googleError={googleError}
+                googleAvailable={googleAvailable}
+                googleSubmitting={googleSubmitting}
+                isNativeAndroid={isNativeAndroid}
+                onGoogleClick={handleNativeGoogleLogin}
+              />
+            )}
 
             <p className="as-auth-footer">
               Already have an account? <Link to="/login">Log In</Link>

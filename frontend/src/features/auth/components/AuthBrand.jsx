@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { isEnabled } from "../../../config/features";
 import { LogoMark } from "../../../shared/components/Logo";
 
 import { BoltIcon, CheckCircleIcon, GroupsIcon } from "./AuthIcons";
@@ -156,7 +157,13 @@ export default function AuthBrand({ variant = "login" }) {
             ))}
           </p>
 
-          <ul className="as-auth-features" style={{ "--as-now": phase }}>
+          <ul
+            className="as-auth-features"
+            style={{
+              "--as-now": phase,
+              display: isEnabled("authFeatureStrip") ? undefined : "none",
+            }}
+          >
             {/* Current lines: Groups -> Split -> Settle */}
             <li className="as-flow" aria-hidden="true">
               <svg viewBox="0 0 540 76" fill="none">

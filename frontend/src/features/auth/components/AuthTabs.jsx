@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { isEnabled } from "../../../config/features";
 import { LogInIcon, UserPlusIcon } from "./AuthIcons";
 
 const TABS = [
@@ -13,6 +14,9 @@ const TABS = [
 let lastActive = null;
 
 export default function AuthTabs({ active }) {
+  const tabs = TABS.filter(
+    (tab) => tab.key !== "register" || isEnabled("registration"),
+  );
   const location = useLocation();
   const [shown, setShown] = useState(lastActive ?? active);
 
@@ -37,11 +41,14 @@ export default function AuthTabs({ active }) {
     ? { from: location.state.from }
     : undefined;
 
+  // With Sign Up switched off there is nothing to switch between.
+  if (tabs.length < 2) return null;
+
   return (
     <nav className="as-auth-tabs" aria-label="Authentication">
       <span className="as-tab-pill" data-pos={shown} aria-hidden="true" />
 
-      {TABS.map(({ icon: Icon, ...tab }) => (
+      {tabs.map(({ icon: Icon, ...tab }) => (
         <Link
           key={tab.key}
           to={tab.to}

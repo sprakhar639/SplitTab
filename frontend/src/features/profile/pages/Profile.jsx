@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useAuth } from "../../../context/AuthContext";
+import FeatureGate from "../../../shared/components/FeatureGate";
 import Avatar from "../../../shared/components/Avatar";
 import Button from "../../../shared/components/Button";
 import Input from "../../../shared/components/Input";
@@ -444,12 +445,15 @@ export default function Profile() {
       </header>
 
       {/* FORMS */}
-      <section className="grid items-stretch gap-4 @3xl:grid-cols-2">
-        <DetailsForm user={user} onSaved={updateUser} />
-        <PasswordForm />
-      </section>
+      <FeatureGate feature="profileEditing">
+        <section className="grid items-stretch gap-4 @3xl:grid-cols-2">
+          <DetailsForm user={user} onSaved={updateUser} />
+          <PasswordForm />
+        </section>
+      </FeatureGate>
 
       {/* SESSION */}
+      <FeatureGate feature="profileLogout">
       <section className="st-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <h2 className="text-base font-extrabold tracking-tight text-ink">
@@ -469,6 +473,7 @@ export default function Profile() {
           Log out
         </Button>
       </section>
+      </FeatureGate>
     </div>
   );
 }

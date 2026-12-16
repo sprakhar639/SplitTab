@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../config/features";
 import { Link } from "react-router-dom";
 import formatCurrency from "../../../shared/utils/formatCurrency";
 
@@ -102,7 +103,7 @@ export default function BalanceCard({
       </dl>
 
       {/* Action */}
-      {showSettleLink && isPayable && (
+      {showSettleLink && isPayable && isEnabled("settleUp") && (
         <Link
           to={`/groups/${groupId}/settle`}
           className="rounded-lg bg-lime px-4 py-2.5 text-center text-sm font-bold text-deep hover:brightness-95"

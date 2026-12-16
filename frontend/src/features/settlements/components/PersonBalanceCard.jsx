@@ -1,3 +1,4 @@
+import { settlePath } from "../../../config/features";
 import { Link } from "react-router-dom";
 
 import Avatar from "../../../shared/components/Avatar";
@@ -92,7 +93,7 @@ export default function PersonBalanceCard({
                 className="flex items-center justify-between gap-3 px-4 py-2.5 pl-[4.25rem] text-sm"
               >
                 <Link
-                  to={`/groups/${group.id}/settle`}
+                  to={settlePath(group.id)}
                   className="truncate font-semibold hover:text-deep hover:underline"
                 >
                   {group.name}

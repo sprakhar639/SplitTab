@@ -2,7 +2,7 @@ import { Bell, ChevronDown, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { isFeatureReady } from "../../../config/features";
+import { isFeatureReady, settlePath } from "../../../config/features";
 import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
 import Avatar from "../../../shared/components/Avatar";
@@ -147,7 +147,7 @@ function PersonRow({
                   className="flex items-center justify-between gap-3 text-sm"
                 >
                   <Link
-                    to={`/groups/${group.id}/settle`}
+                    to={settlePath(group.id)}
                     className="truncate font-semibold hover:text-brand hover:underline"
                   >
                     {group.name}

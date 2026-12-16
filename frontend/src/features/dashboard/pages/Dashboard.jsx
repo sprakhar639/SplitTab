@@ -8,10 +8,12 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { isEnabled } from "../../../config/features";
 import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
 import Avatar from "../../../shared/components/Avatar";
 import HeroBalance from "../../../shared/components/HeroBalance";
+import FeatureGate from "../../../shared/components/FeatureGate";
 import Loader from "../../../shared/components/Loader";
 import { EmptyState, ErrorNotice } from "../../../shared/components/Notice";
 import PageHeader, {
@@ -162,6 +164,7 @@ export default function Dashboard() {
       </div>
 
       <PageHeader title="Home">
+        <FeatureGate feature="dashboardSearch">
         <div
           className="relative w-full min-w-0 max-w-[330px] flex-1"
           onKeyDown={(event) => {
@@ -200,6 +203,7 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+        </FeatureGate>
       </PageHeader>
 
       {!data ? (
@@ -213,6 +217,7 @@ export default function Dashboard() {
           {error && <ErrorNotice message={error} onRetry={refresh} />}
 
           {/* Balance summary */}
+          <FeatureGate feature="dashboardBalanceSummary">
           <div className="grid grid-cols-2 gap-3 md:gap-4 @3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <HeroBalance
               className="col-span-2 @3xl:col-span-1 md:min-h-0 md:!rounded-2xl md:!p-4 md:!px-5 [&>p:nth-of-type(1)]:md:!text-[36px]"
@@ -244,8 +249,12 @@ export default function Dashboard() {
             />
           </div>
 
+          </FeatureGate>
+
           {/* Quick actions */}
-          <div className="grid grid-cols-3 gap-2.5 md:gap-4">
+          <FeatureGate feature="dashboardQuickActions">
+          <div className="grid grid-flow-col auto-cols-fr gap-2.5 md:gap-4">
+            {isEnabled("addExpense") && (
             <button
               type="button"
               onClick={handleAddExpense}
@@ -257,12 +266,16 @@ export default function Dashboard() {
                 <br className="@2xl:hidden" /> Expense
               </span>
             </button>
+            )}
 
+            {isEnabled("settleUp") && (
             <Link to="/balances" className={`${actionBase} st-card md:st-soft`}>
               <ArrowLeftRight className="size-6 text-brand" strokeWidth={1.8} />
               Settle Up
             </Link>
+            )}
 
+            {isEnabled("createGroup") && (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -274,10 +287,14 @@ export default function Dashboard() {
                 <br className="@2xl:hidden" /> Group
               </span>
             </button>
+            )}
           </div>
+
+          </FeatureGate>
 
           <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:gap-4 md:items-stretch @4xl:grid-cols-3">
             {/* Pending payments (phone) / Needs your attention (desktop) */}
+            <FeatureGate feature="dashboardPendingPayments">
             <section className="md:st-card md:col-span-2 md:row-start-2 md:p-4 @4xl:col-span-1 @4xl:col-start-3 @4xl:row-start-1">
               <SectionHeader
                 title="Pending payments"
@@ -357,8 +374,10 @@ export default function Dashboard() {
                 )}
               </div>
             </section>
+            </FeatureGate>
 
             {/* Recent activity */}
+            <FeatureGate feature="dashboardRecentActivity">
             <section className="md:st-card md:col-start-1 md:row-start-1 md:p-4">
               <SectionHeader
                 title="Recent activity"
@@ -426,8 +445,10 @@ export default function Dashboard() {
                 )}
               </div>
             </section>
+            </FeatureGate>
 
             {/* Your groups */}
+            <FeatureGate feature="dashboardGroups">
             <section className="md:st-card md:col-start-2 md:row-start-1 md:p-4">
               <SectionHeader
                 title="Your groups"
@@ -485,6 +506,7 @@ export default function Dashboard() {
                 </div>
               )}
             </section>
+            </FeatureGate>
           </div>
         </div>
       )}

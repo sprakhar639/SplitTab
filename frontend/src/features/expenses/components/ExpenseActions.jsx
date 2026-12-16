@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { isEnabled } from "../../../config/features";
 import Button from "../../../shared/components/Button";
 import Modal from "../../../shared/components/Modal";
 import { deleteExpense, updateExpense } from "../expense.service";
@@ -59,12 +60,16 @@ export default function ExpenseActions({ groupId, expense, members, myId, onSave
   return (
     <>
       <div className="flex gap-2">
-        <Button variant="ghost" onClick={() => setOpen("edit")}>
-          Edit
-        </Button>
-        <Button variant="danger" onClick={() => setOpen("delete")}>
-          Delete
-        </Button>
+        {isEnabled("expenseEditing") && (
+          <Button variant="ghost" onClick={() => setOpen("edit")}>
+            Edit
+          </Button>
+        )}
+        {isEnabled("expenseDeleting") && (
+          <Button variant="danger" onClick={() => setOpen("delete")}>
+            Delete
+          </Button>
+        )}
       </div>
 
       <Modal open={open === "edit"} title={`Edit “${title}”`} onClose={close} size="lg">

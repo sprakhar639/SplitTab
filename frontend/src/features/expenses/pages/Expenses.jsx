@@ -1,7 +1,9 @@
+import { isEnabled, settlePath } from "../../../config/features";
 import { ChevronRight, ListFilter, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import FeatureGate from "../../../shared/components/FeatureGate";
 import { useOverview } from "../../../context/AppDataContext";
 import { useAuth } from "../../../context/AuthContext";
 import FilterChips from "../../../shared/components/FilterChips";
@@ -188,27 +190,31 @@ export default function Expenses() {
         title="Activity"
         subtitle="All your expenses and settlements."
       >
-        <SearchInput
-          value={q}
-          onChange={(value) => setParam("q", value)}
-          placeholder="Search transactions…"
-          className="w-[300px] max-w-[30vw]"
-        />
-        {filterToggle}
+        {isEnabled("activitySearch") && (
+          <SearchInput
+            value={q}
+            onChange={(value) => setParam("q", value)}
+            placeholder="Search transactions…"
+            className="w-[300px] max-w-[30vw]"
+          />
+        )}
+        {isEnabled("activityFilters") && filterToggle}
       </PageHeader>
 
       {/* Phone search + filter */}
       <div className="mb-4 flex items-center gap-3 md:hidden">
-        <SearchInput
-          value={q}
-          onChange={(value) => setParam("q", value)}
-          placeholder="Search transactions…"
-          className="min-w-0 flex-1"
-        />
-        {filterToggle}
+        {isEnabled("activitySearch") && (
+          <SearchInput
+            value={q}
+            onChange={(value) => setParam("q", value)}
+            placeholder="Search transactions…"
+            className="min-w-0 flex-1"
+          />
+        )}
+        {isEnabled("activityFilters") && filterToggle}
       </div>
 
-      {showFilters && (
+      {showFilters && isEnabled("activityFilters") && (
         <div className="st-card mb-4 grid gap-4 p-4 sm:grid-cols-3">
           {[
             {
@@ -256,6 +262,7 @@ export default function Expenses() {
       )}
 
       {/* Totals */}
+      <FeatureGate feature="activityTotals">
       <div className="st-tile-green mb-5 grid grid-cols-2 divide-x divide-brand/10 p-1">
         <div className="px-5 py-4">
           <p className="text-[14px] font-medium text-ink/80">Total expenses</p>
@@ -270,13 +277,16 @@ export default function Expenses() {
           </p>
         </div>
       </div>
+      </FeatureGate>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <FilterChips
-          items={TYPES}
-          value={type}
-          onChange={(value) => setParam("type", value, "all")}
-        />
+        <FeatureGate feature="activityTypeChips">
+          <FilterChips
+            items={TYPES}
+            value={type}
+            onChange={(value) => setParam("type", value, "all")}
+          />
+        </FeatureGate>
 
         {hasFilters && (
           <button
@@ -341,7 +351,7 @@ export default function Expenses() {
                           to={
                             item.kind === "expense"
                               ? `/groups/${item.groupId}/expenses/${item.expenseId}`
-                              : `/groups/${item.groupId}/settle`
+                              : settlePath(item.groupId)
                           }
                           className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-[#f6fbf7]"
                         >

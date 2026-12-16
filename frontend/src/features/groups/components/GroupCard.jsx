@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../config/features";
 import { Plus, Users } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -59,12 +60,18 @@ export default function GroupCard({
         label={`Options for ${group.name}`}
         items={[
           { label: "Open group", to: `/groups/${group.id}` },
-          { label: "Add expense", to: `/groups/${group.id}/expenses/new` },
-          { label: "Members", to: `/groups/${group.id}/members` },
-        ]}
+          isEnabled("addExpense") && {
+            label: "Add expense",
+            to: `/groups/${group.id}/expenses/new`,
+          },
+          isEnabled("groupMembers") && {
+            label: "Members",
+            to: `/groups/${group.id}/members`,
+          },
+        ].filter(Boolean)}
       />
 
-      {showAddExpense && (
+      {showAddExpense && isEnabled("addExpense") && (
         <button
           type="button"
           onClick={() => navigate(`/groups/${group.id}/expenses/new`)}

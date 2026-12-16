@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import Avatar from "../../../shared/components/Avatar";
 import Button from "../../../shared/components/Button";
+import FeatureGate from "../../../shared/components/FeatureGate";
 import Modal from "../../../shared/components/Modal";
 import formatDate from "../../../shared/utils/formatDate";
 import { addMembers, removeMember, searchUsers } from "../group.service";
@@ -111,6 +112,7 @@ export default function GroupMembers({
   return (
     <div className="flex flex-col gap-4">
       {isAdmin && (
+        <FeatureGate feature="memberSearch">
         <div className="rounded-xl border border-line bg-white p-4">
           <label htmlFor="member-search" className="text-xs font-bold text-ink">
             Add a member
@@ -174,6 +176,7 @@ export default function GroupMembers({
             </ul>
           )}
         </div>
+        </FeatureGate>
       )}
 
       {error && (

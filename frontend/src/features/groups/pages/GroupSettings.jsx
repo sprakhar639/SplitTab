@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 
+import FeatureGate from "../../../shared/components/FeatureGate";
 import Button from "../../../shared/components/Button";
 import Input from "../../../shared/components/Input";
 import Modal from "../../../shared/components/Modal";
@@ -66,6 +67,7 @@ export default function GroupSettings() {
 
   return (
     <div className="grid max-w-2xl gap-5">
+      <FeatureGate feature="groupRename">
       <form onSubmit={handleRename} className="st-card flex flex-col gap-4 p-5" noValidate>
         <h2 className="text-lg font-extrabold">Group name</h2>
 
@@ -89,7 +91,9 @@ export default function GroupSettings() {
           </Button>
         </div>
       </form>
+      </FeatureGate>
 
+      <FeatureGate feature="groupDelete">
       <section className="st-card flex flex-col gap-3 border-rose/20 p-5">
         <h2 className="text-lg font-extrabold text-rose">Delete group</h2>
         <p className="text-sm text-mute">
@@ -101,6 +105,7 @@ export default function GroupSettings() {
           </Button>
         </div>
       </section>
+      </FeatureGate>
 
       <Modal
         open={confirmDelete}

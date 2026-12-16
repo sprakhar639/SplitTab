@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../config/features";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -14,6 +15,8 @@ import CreateGroupModal from "../components/CreateGroupModal";
 import GroupCard from "../components/GroupCard";
 
 function CreateButton({ onClick, className = "" }) {
+  if (!isEnabled("createGroup")) return null;
+
   return (
     <button
       type="button"
@@ -67,21 +70,25 @@ export default function Groups() {
       </div>
 
       <PageHeader title="Groups" subtitle="Manage shared expenses with your people.">
+        {isEnabled("groupSearch") && (
         <SearchInput
           value={query}
           onChange={setQuery}
           placeholder="Search groups…"
           className="w-[300px] max-w-[32vw]"
         />
+        )}
       </PageHeader>
 
       {/* Phone search */}
+      {isEnabled("groupSearch") && (
       <SearchInput
         value={query}
         onChange={setQuery}
         placeholder="Search groups…"
         className="mb-4 md:hidden"
       />
+      )}
 
       <div className="mb-4 flex items-center justify-between gap-4">
         <FilterChips items={chips} value={filter} onChange={setFilter} />

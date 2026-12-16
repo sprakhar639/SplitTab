@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../config/features";
 import { ArrowLeft, ArrowLeftRight, Plus } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
@@ -24,11 +25,11 @@ export default function GroupHeader({ group, members }) {
 
   const tabs = [
     { to: base, label: "Overview", end: true },
-    { to: `${base}/expenses`, label: "Expenses" },
-    { to: `${base}/balances`, label: "Balances" },
-    { to: `${base}/members`, label: "Members" },
-    { to: `${base}/settings`, label: "Settings" },
-  ];
+    { to: `${base}/expenses`, label: "Expenses", feature: "expenseHistory" },
+    { to: `${base}/balances`, label: "Balances", feature: "groupBalances" },
+    { to: `${base}/members`, label: "Members", feature: "groupMembers" },
+    { to: `${base}/settings`, label: "Settings", feature: "groupSettings" },
+  ].filter((tab) => !tab.feature || isEnabled(tab.feature));
 
   const created = createdLabel(group.createdAt);
 
@@ -59,6 +60,7 @@ export default function GroupHeader({ group, members }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 pt-1">
+          {isEnabled("addExpense") && (
           <button
             type="button"
             onClick={() => navigate(`${base}/expenses/new`)}
@@ -68,7 +70,9 @@ export default function GroupHeader({ group, members }) {
             <span className="hidden sm:inline">Add Expense</span>
             <span className="sm:hidden">Add</span>
           </button>
+          )}
 
+          {isEnabled("settleUp") && (
           <button
             type="button"
             onClick={() => navigate(`${base}/settle`)}
@@ -79,6 +83,7 @@ export default function GroupHeader({ group, members }) {
             <ArrowLeftRight className="size-5" strokeWidth={1.9} />
             <span className="hidden lg:inline">Settle up</span>
           </button>
+          )}
 
           <div className="ml-1 hidden md:block">
             <TopActions />

@@ -2,6 +2,7 @@ import { ChevronRight, CircleCheck, Layers, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 
+import FeatureGate from "../../../shared/components/FeatureGate";
 import Avatar from "../../../shared/components/Avatar";
 import HeroBalance from "../../../shared/components/HeroBalance";
 import Loader from "../../../shared/components/Loader";
@@ -113,6 +114,7 @@ export default function GroupOverview() {
 
   return (
     <div className="flex flex-col gap-4">
+      <FeatureGate feature="groupSummary">
       <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
         <HeroBalance
           label="Group Balance"
@@ -141,8 +143,10 @@ export default function GroupOverview() {
           />
         </div>
       </div>
+      </FeatureGate>
 
       <div className="grid gap-4 @2xl:grid-cols-2 md:items-stretch">
+        <FeatureGate feature="groupRecentExpenses">
         <section className="st-card p-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-[18px] font-extrabold tracking-tight">
@@ -197,7 +201,9 @@ export default function GroupOverview() {
             </ul>
           )}
         </section>
+        </FeatureGate>
 
+        <FeatureGate feature="groupMembersPreview">
         <section className="st-card p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[18px] font-extrabold tracking-tight">
@@ -233,6 +239,7 @@ export default function GroupOverview() {
             )}
           </ul>
         </section>
+        </FeatureGate>
       </div>
     </div>
   );

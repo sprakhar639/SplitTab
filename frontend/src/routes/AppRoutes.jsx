@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import ProtectedRoute from "./ProtectedRoute";
 import ComingSoon from "../shared/components/ComingSoon";
+import { homePath } from "../config/features";
 import FeatureGate from "../shared/components/FeatureGate";
 import AppLayout from "../layouts/AppLayout";
 import AuthLayout from "../layouts/AuthLayout";
@@ -34,6 +35,15 @@ import Reminders from "../features/reminders/pages/Reminders";
 import Integrations from "../features/integrations/pages/Integrations";
 import Profile from "../features/profile/pages/Profile";
 
+// Wraps a page so it disappears when its flag in config/features.js is false.
+function Gated({ feature, children }) {
+  return (
+    <FeatureGate feature={feature} variant="page">
+      {children}
+    </FeatureGate>
+  );
+}
+
 // Old URLs keep working: /expenses → /activity, /settlements → /balances.
 function RedirectTo({ to }) {
   const { search } = useLocation();
@@ -44,22 +54,78 @@ function RedirectTo({ to }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/privacy" element={<LegalPage page="privacy" />} />
-      <Route path="/terms" element={<LegalPage page="terms" />} />
-      <Route path="/support" element={<LegalPage page="support" />} />
+      <Route
+        path="/privacy"
+        element={
+          <Gated feature="legalPages">
+            <LegalPage page="privacy" />
+          </Gated>
+        }
+      />
+      <Route
+        path="/terms"
+        element={
+          <Gated feature="legalPages">
+            <LegalPage page="terms" />
+          </Gated>
+        }
+      />
+      <Route
+        path="/support"
+        element={
+          <Gated feature="legalPages">
+            <LegalPage page="support" />
+          </Gated>
+        }
+      />
 
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route
+          path="/register"
+          element={
+            <Gated feature="registration">
+              <Register />
+            </Gated>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <Gated feature="forgotPassword">
+              <ForgotPassword />
+            </Gated>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <Gated feature="forgotPassword">
+              <ResetPassword />
+            </Gated>
+          }
+        />
       </Route>
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Gated feature="dashboard">
+                <Dashboard />
+              </Gated>
+            }
+          />
 
-          <Route path="/groups" element={<Groups />} />
+          <Route
+            path="/groups"
+            element={
+              <Gated feature="groups">
+                <Groups />
+              </Gated>
+            }
+          />
 
           <Route
             path="/activity"
@@ -124,9 +190,23 @@ export default function AppRoutes() {
             }
           />
 
-          <Route path="/notifications" element={<Notifications />} />
+          <Route
+            path="/notifications"
+            element={
+              <Gated feature="notifications">
+                <Notifications />
+              </Gated>
+            }
+          />
 
-          <Route path="/profile" element={<Profile />} />
+          <Route
+            path="/profile"
+            element={
+              <Gated feature="profile">
+                <Profile />
+              </Gated>
+            }
+          />
 
           {/* Shared group layout: remains mounted during group navigation */}
           <Route path="/groups/:groupId" element={<GroupLayout />}>
@@ -134,11 +214,32 @@ export default function AppRoutes() {
 
             <Route path="expenses" element={<GroupDetails />} />
 
-            <Route path="members" element={<GroupDetails tab="members" />} />
+            <Route
+              path="members"
+              element={
+                <Gated feature="groupMembers">
+                  <GroupDetails tab="members" />
+                </Gated>
+              }
+            />
 
-            <Route path="settings" element={<GroupSettings />} />
+            <Route
+              path="settings"
+              element={
+                <Gated feature="groupSettings">
+                  <GroupSettings />
+                </Gated>
+              }
+            />
 
-            <Route path="expenses/new" element={<AddExpense />} />
+            <Route
+              path="expenses/new"
+              element={
+                <Gated feature="addExpense">
+                  <AddExpense />
+                </Gated>
+              }
+            />
 
             <Route
               path="expenses/:expenseId"
@@ -149,14 +250,28 @@ export default function AppRoutes() {
               }
             />
 
-            <Route path="balances" element={<Balances />} />
+            <Route
+              path="balances"
+              element={
+                <Gated feature="groupBalances">
+                  <Balances />
+                </Gated>
+              }
+            />
 
-            <Route path="settle" element={<Settlements />} />
+            <Route
+              path="settle"
+              element={
+                <Gated feature="settleUp">
+                  <Settlements />
+                </Gated>
+              }
+            />
           </Route>
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to={homePath()} replace />} />
     </Routes>
   );
 }
